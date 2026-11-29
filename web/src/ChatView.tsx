@@ -13,7 +13,7 @@ import { avatarEnabled, avatarFailNote, onAvatarChange, readyToGreet } from './t
 import { Tutor } from './Tutor'
 import { clock, useRecorder } from './useRecorder'
 import { soundsLikeEcho, useLiveMic, wantsHimToGoOn, wantsRepeat } from './liveMic'
-import { asksAboutQuestion, asksIfHeard, looksUnfinished } from './answerCues'
+import { asksAboutQuestion, asksIfHeard, looksUnfinished, repeatLine } from './answerCues'
 import { SessionStats } from './sessionStats'
 import {
   chime,
@@ -118,40 +118,6 @@ const SILENT_IN_EXAM =
   '(The student stayed silent and didn’t answer this question. Count it as "I don’t know": say one short neutral sentence, then ask the next question, on a different topic.)'
 const SILENT_IN_PRACTICE =
   '(The student stayed silent and didn’t answer. Treat it as "I don’t know": give the answer in one or two short sentences, then ask the next question.)'
-
-// "Can you repeat that?": he says the question again, without his reaction to the last answer
-// ("Good, okay..."), after a short natural lead-in, with at most a word or two changed. Done here,
-// not by the AI, so the question itself stays the same (fair in the exam) and it's instant.
-const REPEAT_LEADS = [
-  'Sure, let me say that again.',
-  'Of course. Once more:',
-  'No problem, here it is again.',
-  'Sure. So, my question was:',
-  'Okay, let me repeat that.',
-]
-let lastLead = -1
-const REACTION = /^(good|great|nice|right|okay|ok|alright|all right|yes|yeah|no|exactly|correct|spot on|fair enough|fair|not quite|thanks|thank you|sure|well|perfect|interesting|hmm|so)\b[\s,.!:;–-]*/i
-function repeatLine(text: string, withLead = true): string {
-  const sentences = text.replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]+["”’)]*|[^.!?]+$/g)?.map((x) => x.trim()) ?? [text]
-  let end = sentences.length - 1
-  while (end > 0 && !sentences[end].includes('?')) end--
-  // The question, plus up to two sentences of set-up before it ("Imagine you're advising..."),
-  // stopping at his reaction to the previous answer.
-  let start = end
-  while (start > 0 && end - start < 2 && !REACTION.test(sentences[start - 1]) && !/\b(that'?s|you'?re) (right|correct|it)\b/i.test(sentences[start - 1])) start--
-  let question = sentences.slice(start, end + 1).join(' ')
-  const trimmed = question.replace(REACTION, '')
-  if (trimmed.length > 15) question = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
-  // A word or two different, so it doesn't sound like a recording.
-  if (!withLead) return question
-  question = question
-    .replace(/\bCan you\b/, 'Could you')
-    .replace(/\bWhat do you think\b/, 'What would you say')
-  let i = Math.floor(Math.random() * REPEAT_LEADS.length)
-  if (i === lastLead) i = (i + 1) % REPEAT_LEADS.length
-  lastLead = i
-  return `${REPEAT_LEADS[i]} ${question}`
-}
 
 export function ChatView({
   readAloud,

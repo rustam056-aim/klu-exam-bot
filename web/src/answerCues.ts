@@ -36,3 +36,39 @@ export function looksUnfinished(heard: string): boolean {
   if (/,$/.test(t)) return true
   return /\b(um+|uh+|er+|erm|hmm+|and|but|so|because|or|the|a|an|of|to|is|are|was|were|like|around|about|which|that|with|for|in|on|at|then|if|when|would be|should be|could be|maybe|basically|i mean)$/.test(t)
 }
+
+// "Can you repeat that?": he says just the question again, straight away: without his reaction to
+// the last answer ("Good, okay..."), without lead-ins ("Let's move on.", "Let's move on to a new
+// topic:"), after one short word, with at most a word or two changed. A case set-up before the
+// question ("Imagine a logistics company...") stays. Done here, not by the AI, so the question itself
+// stays the same (fair in the exam) and it's instant. (Rustam, 30 Nov: it repeated his whole phrase.)
+const REPEAT_LEADS = ['Sure.', 'Of course.', 'Sure, once more:', 'No problem.']
+const SETUP = /^(imagine|suppose|say|picture|let'?s say|consider|think of a|(a|an) ([a-z-]+ )?(company|retailer|carrier|shipper|logistics|forwarder|firm|manager|city|port|airline|client|customer|fleet|supplier|manufacturer))\b/i
+const LEAD_IN_PREFIX = /\b(let'?s|move on|stay with|go on|new topic|next|simpler|actually|take your time|okay|alright|thank you|good)\b/i
+let lastLead = -1
+const REACTION = /^(good|great|nice|right|okay|ok|alright|all right|yes|yeah|no|exactly|correct|spot on|fair enough|fair|not quite|thanks|thank you|sure|well|perfect|interesting|hmm|so)\b[\s,.!:;–-]*/i
+export function repeatLine(text: string, withLead = true): string {
+  const sentences = text.replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]+["”’)]*|[^.!?]+$/g)?.map((x) => x.trim()) ?? [text]
+  let end = sentences.length - 1
+  while (end > 0 && !sentences[end].includes('?')) end--
+  // The question, plus up to two sentences of case set-up right before it ("Imagine you're advising...").
+  let start = end
+  while (start > 0 && end - start < 2 && SETUP.test(sentences[start - 1])) start--
+  let ask = sentences[end]
+  // "Let's move on to a new topic: what does...?" -> "What does...?"
+  const colon = ask.indexOf(':')
+  if (colon > 0 && LEAD_IN_PREFIX.test(ask.slice(0, colon)) && ask.slice(colon + 1).trim().length > 15) ask = ask.slice(colon + 1).trim()
+  const trimmed = ask.replace(REACTION, '')
+  if (trimmed.length > 15) ask = trimmed
+  ask = ask.charAt(0).toUpperCase() + ask.slice(1)
+  let question = [...sentences.slice(start, end), ask].join(' ')
+  // A word or two different, so it doesn't sound like a recording.
+  if (!withLead) return question
+  question = question
+    .replace(/\bCan you\b/, 'Could you')
+    .replace(/\bWhat do you think\b/, 'What would you say')
+  let i = Math.floor(Math.random() * REPEAT_LEADS.length)
+  if (i === lastLead) i = (i + 1) % REPEAT_LEADS.length
+  lastLead = i
+  return `${REPEAT_LEADS[i]} ${question}`
+}

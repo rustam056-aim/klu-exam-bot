@@ -423,7 +423,7 @@ export function freshOpening(text: string, recentKeys: (string | null)[], exam: 
 // answer, quote the material or give figures are dropped; feedback in front of a colon in the
 // question is cut off. Replies without a question (a break, "stop the exam") stay as they are.
 const FEEDBACK_RE =
-  /\b(not quite|(far |much |way )?too (high|low|much|little|big|small)|far off|exactly|spot on|correct(ly)?|incorrect|wrong|(is|are|was|were|that part is|that's) right|that'?s the right|you'?re right|right (size|figure|idea|answer|track|direction|order|number|ballpark|point)|that'?s (correct|true|it|the key|the main|a (good|fair|key|great))|you('ve| have)? (got|nailed|covered|named|missed|forgot)|you (said|mentioned|gave)|your (answer|point|figure|estimate|number)|good point|key point|(core|main|key) (definition|idea|point|argument)s? (is|are) there|well done|great answer|excellent|(higher|lower|more|less) than (in )?(my|the) slides?|the slides? (says?|gives?|shows?)|(point|answer) is fair|(a bit|a little|quite|rather|much|far|way|well) (too )?(high|low|higher|lower|under|over|below|above|smaller|bigger|larger)|(is|are|was|were) (high|low) for)\b/i;
+  /\b(not quite|(far |much |way )?too (high|low|much|little|big|small)|far off|exactly|spot on|correct(ly)?|incorrect|wrong|(is|are|was|were|that part is|that's) right|that'?s the right|that'?s (the|a) [a-z-]+ (point|answer|idea)|you'?re right|right (size|figure|idea|answer|track|direction|order|number|ballpark|point)|that'?s (correct|true|it|the key|the main|a (good|fair|key|great))|you('ve| have)? (got|nailed|covered|named|missed|forgot)|you (said|mentioned|gave)|your (answer|point|figure|estimate|number)|good point|key point|(core|main|key) (definition|idea|point|argument)s? (is|are) there|well done|great answer|excellent|(higher|lower|more|less) than (in )?(my|the) slides?|the slides? (says?|gives?|shows?)|(point|answer) is fair|(a bit|a little|quite|rather|much|far|way|well) (too )?(high|low|higher|lower|under|over|below|above|smaller|bigger|larger)|(is|are|was|were) (high|low) for)\b/i;
 const ABOUT_MATERIAL = /\b(my (slides?|lectures?|material|session|notes|interview)|(the|his|her|their|kay simon's|alan mckinnon's) (slides?|lecture|material|video)|according to|in (the|my) (video|interview|reading)|slides show|lectures? (do )?(give|say|show))\b/i;
 const QUANTITY = /\d+([.,]\d+)?\s*(%|percent|per ?cent|kg|tonnes?|times|x\b|gt|mt)/i;
 const LEAD_IN = /^(okay[,.]?\s+)?(imagine|suppose|say|picture|let'?s say|think (of|about) a|consider|here'?s|let'?s (move on|go|try|stay|switch|turn|look|start|leave)|next|now|new topic|a (new|different) (topic|one)|(you'?re|you are) (advising|working|running|in charge|the))\b/i;
@@ -457,14 +457,17 @@ function questionOnly(q: string): string {
   const colon = q.indexOf(':');
   if (colon < 0) return q;
   const before = flat(q.slice(0, colon));
-  if (!FEEDBACK_RE.test(before) && !ABOUT_MATERIAL.test(before) && !/\byours?\b|\bmakes a point\b/i.test(before)) return q;
+  if (!FEEDBACK_RE.test(before) && !ABOUT_MATERIAL.test(before) && !/\byours?\b|\bmakes a point\b/i.test(before) && !REVISION.test(before)) return q;
   const after = q.slice(colon + 1).trim();
   return after ? after.charAt(0).toUpperCase() + after.slice(1) : q;
 }
+// "Hmm, actually, let's keep it simpler: ...?": he revised his own question; only that one stays.
+const REVISION = /\b(actually|let'?s keep it simpler|simpler|let me (put|ask) (it|that) (differently|another way)|in other words)\b/i;
 export function withoutFeedback(text: string): string {
   const sentences = text.match(/[^.!?]+[.!?]+["”]?\s*/g) ?? [text];
   const lastQ = sentences.map(isQuestion).lastIndexOf(true);
   if (lastQ < 0) return text;
+  const revisedAt = REVISION.test(flat(sentences[lastQ])) ? lastQ : -1;
   // "Which of those three...?": the sentence right before it lists them, so it stays (if it doesn't judge).
   const pointsBack = /\b(those|these|them|they|either|both|which of|one of)\b/i.test(sentences[lastQ]);
   const plain = (x: string) => {
@@ -475,8 +478,8 @@ export function withoutFeedback(text: string): string {
     const t = x.trim();
     if (i === 0) return plainAck(t);
     if (isQuestion(t)) {
-      // A question that judges the answer, before the real question: drop it.
-      if (i !== lastQ && (FEEDBACK_RE.test(flat(t)) || ABOUT_MATERIAL.test(flat(t)))) return '';
+      // A question that judges the answer, or one he then revised, before the real question: drop it.
+      if (i !== lastQ && (FEEDBACK_RE.test(flat(t)) || ABOUT_MATERIAL.test(flat(t)) || revisedAt > i)) return '';
       return questionOnly(t);
     }
     if (i > lastQ) return words(t) <= 5 ? t : ''; // after the question: only "Take your time." and the like
@@ -488,6 +491,20 @@ export function withoutFeedback(text: string): string {
     .filter((x, i, all) => !(x === 'Okay.' && all[i + 1] === 'Okay.'))
     .join(' ')
     .trim();
+}
+
+// "Thank you. Thank you." / "Okay. Thank you." at the start: one acknowledgement is enough.
+const ACK_ONLY = /^(okay|ok|thank you|thanks|mhm|alright|all right|good|i see|right|fine|sure|great)([,.!]?\s*(thank you|thanks|good|okay|i see))?[.!]?$/i;
+export function oneAck(text: string): string {
+  const sentences = (text.match(/[^.!?]+[.!?]+["”]?\s*/g) ?? [text]).map((x) => x.trim());
+  while (sentences.length > 2 && ACK_ONLY.test(flat(sentences[0])) && ACK_ONLY.test(flat(sentences[1]))) sentences.splice(1, 1);
+  return sentences.join(' ');
+}
+// An exam reply that forgot the question (it "corrected" the student and said "let's move on"):
+// ask about the next new topic instead, so the student always has something to answer.
+function fallbackQuestion(notes: string): string {
+  const m = notes.match(/NEXT NEW TOPIC[^:]*: (.+?) \(([^,]+),/);
+  return m ? `Let's move on to a new topic: ${m[1]}, from ${m[2]}. What can you tell me about that?` : "Let's move on to a new topic. What's one idea from the course that you'd say matters most for sustainable logistics?";
 }
 
 // How his recent replies started ("Good", "No problem"), so he doesn't open the same way again.
@@ -772,7 +789,14 @@ export async function chatWithClaude(
     }
   }
   const said = spoken(typeof input?.text === 'string' ? input.text : '');
-  let reply = fresh(examAnswer ? withoutFeedback(said) : said);
+  let shaped = examAnswer ? withoutFeedback(said) : said;
+  // An exam reply must end with a question (a break or "stop the exam" excepted).
+  if (examAnswer && said && !input?.pause_exam && !input?.end_exam && !/\?/.test(shaped)) {
+    const firstSentence = (said.match(/^[^.!?]+[.!?]+/)?.[0] ?? '').trim();
+    shaped = `${firstSentence ? plainAck(firstSentence) : 'Okay.'} ${fallbackQuestion(thisTurn)}`.trim();
+  }
+  let reply = fresh(shaped);
+  if (examAnswer) reply = oneAck(reply);
   // Time is up: always the same short closing (the model's reply still records the last answer).
   if (extra.exam?.ending) reply = EXAM_CLOSING;
   if (!reply) throw new Error(first ? 'Claude stream broke off' : 'Claude returned no reply');

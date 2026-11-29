@@ -62,7 +62,7 @@ const gradeTool = (modules: string[]) => ({
               enum: ['right', 'partly', 'wrong', 'beyond', 'skip'],
               description: "Against the course material. 'beyond' = mostly content that isn't in the material (to be checked by the professor). 'skip' = not an answer at all (asked to repeat or rephrase, asked something back, noise).",
             },
-            comment: { type: 'string', description: 'One short sentence: what was good or what was missing, from the material.' },
+            comment: { type: 'string', description: 'One short sentence (at most 20 words): what was good or what was missing, from the material.' },
             module: { type: 'string', enum: [...modules, 'Other'], description: 'The course module the question is about.' },
             topic: { type: 'string', description: 'The topic of the question in 2 to 4 words, e.g. "Scope 3 emissions".' },
           },
@@ -85,6 +85,13 @@ Judge every answer only against the course material below, fairly, the way a rea
 - skip: the student didn't try to answer: they asked to repeat or rephrase the question, checked the mic ("can I talk now?"), asked something back, or it's just noise. Not counted for or against them.
 - beyond: the answer is mostly about things that aren't in the material (they may still be correct; the professor checks them and may give extra credit). Not counted against the student.
 - The answers are speech-to-text transcripts of a spoken exam: ignore filler words and likely transcription slips (similar-sounding words, e.g. "TSO" for "TCO", "AG quota" for "GHG quota"); never mark an answer down for them.
+- Judge the content only, never the delivery: hesitation, "um", thinking aloud, repeating the question, self-corrections ("no, actually...") and a muddled start don't make an answer partly. What counts is the answer they end up giving.
+- A small slip in a figure (2.3 instead of 2.03 million tonnes, "kilowatt" for "kilowatt-hour") in an otherwise correct answer is still right.
+- A short answer that fully answers a short question is right: "3,000" for "roughly how many kilometres would a core network be?" needs no extra context.
+- A correct conclusion drawn from the material's own figures is right, not "unsupported": 75% vs 15% efficiency means e-fuels need about five times the energy.
+- An answer with no content ("okay", "let's go", "yes", "um") is skip, never right.
+- If your comment would say "the lecture gives no such figure" or "the material doesn't say", the question was the problem: skip.
+- skip also when the QUESTION was the problem: it asked for something the material doesn't contain (e.g. "the lecture gives no number for that"), it was unclear or contradictory, or it was cut off. Don't count that against the student.
 - Ranges, rankings and what matters most count; exact figures are not expected.
 - The verdict is spoken by the professor to the student ("you", first person "my lectures"): what went well and what to review. It's a practice estimate. Don't mention a grade, a number or pass/fail: the app works out the grade from your judgments and shows it.`;
 
@@ -120,15 +127,17 @@ export async function warmGradeCache(
   return res.ok ? `read ${data.usage?.cache_read_input_tokens ?? 0}, written ${data.usage?.cache_creation_input_tokens ?? 0}` : `failed ${res.status}`;
 }
 
-export async function gradeExam(
-  turns: ExamTurnIn[],
+type Judged = ExamGrade['answers'];
+const RESULTS = ['right', 'partly', 'wrong', 'beyond', 'skip'] as const;
+
+// One grading by the model: per answer a result and a comment, plus the verdict.
+async function gradeOnce(
+  transcript: string,
+  count: number,
+  modules: string[],
   questions: ChatQuestion[],
   env: { ANTHROPIC_API_KEY?: string; ANTHROPIC_MODEL?: string; ANTHROPIC_CHAT_MODEL?: string },
-): Promise<ExamGrade> {
-  const modules = modulesOf(questions);
-  const transcript = turns
-    .map((t, i) => `Q${i + 1}: ${t.question.slice(0, 1200)}\nA${i + 1}: ${t.answer.slice(0, 2000)}`)
-    .join('\n\n');
+): Promise<{ answers: Judged; verdict: string }> {
   const res = await withRetry(() => fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -138,9 +147,9 @@ export async function gradeExam(
     },
     body: JSON.stringify({
       model: env.ANTHROPIC_CHAT_MODEL || env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
-      max_tokens: 2000,
+      max_tokens: 6000, // 20+ answers with a comment each, then the verdict: 2000 cut the verdict off
       ...gradePrefix(questions),
-      messages: [{ role: 'user', content: `The exam (${turns.length} answers):\n\n${transcript}\n\nGrade it.` }],
+      messages: [{ role: 'user', content: `The exam (${count} answers):\n\n${transcript}\n\nGrade it.` }],
     }),
   }), 'Exam grade: Claude', 5, 10_000); // the student waits on "grading" anyway: more patience
   if (!res.ok) throw new Error(`Claude ${res.status}: ${(await res.text()).slice(0, 300)}`);
@@ -148,16 +157,55 @@ export async function gradeExam(
   const input = data.content?.find((c) => c.type === 'tool_use')?.input;
   if (!input) throw new Error('Claude returned no grade');
   const answers = (Array.isArray(input.answers) ? input.answers : [])
-    .slice(0, turns.length)
+    .slice(0, count)
     .map((a: { result?: unknown; comment?: unknown; module?: unknown; topic?: unknown }) => ({
-      result: (['right', 'partly', 'wrong', 'beyond', 'skip'].includes(String(a?.result)) ? a.result : 'partly') as ExamGrade['answers'][number]['result'],
+      result: (RESULTS.includes(String(a?.result) as never) ? a.result : 'partly') as Judged[number]['result'],
       comment: typeof a?.comment === 'string' ? a.comment.slice(0, 400) : '',
       module: modules.includes(String(a?.module)) ? String(a.module) : 'Other',
       topic: typeof a?.topic === 'string' ? a.topic.slice(0, 40) : '',
     }));
-  return {
-    grade: gradeFrom(answers.map((a) => a.result)),
-    verdict: typeof input.verdict === 'string' ? input.verdict.slice(0, 800) : '',
-    answers,
-  };
+  return { answers, verdict: typeof input.verdict === 'string' ? input.verdict.slice(0, 800) : '' };
+}
+
+// Rustam's test, 30 Nov: one grading of the same exam gave 3.3, the next 3.7, single answers
+// flipping between right and wrong. So the exam is graded three times at once (about $0.006 instead
+// of $0.002, no extra wait) and each answer gets the majority result; with three different results
+// it gets "partly". Comment and verdict come from a grading that agrees with the majority.
+export async function gradeExam(
+  turns: ExamTurnIn[],
+  questions: ChatQuestion[],
+  env: { ANTHROPIC_API_KEY?: string; ANTHROPIC_MODEL?: string; ANTHROPIC_CHAT_MODEL?: string },
+): Promise<ExamGrade> {
+  const modules = modulesOf(questions);
+  const transcript = turns
+    .map((t, i) => `Q${i + 1}: ${t.question.slice(0, 1200)}\nA${i + 1}: ${t.answer.slice(0, 2000)}`)
+    .join('\n\n');
+  const settled = await Promise.allSettled([0, 1, 2].map(() => gradeOnce(transcript, turns.length, modules, questions, env)));
+  const runs = settled.flatMap((r) => (r.status === 'fulfilled' && r.value.answers.length ? [r.value] : []));
+  if (!runs.length) throw (settled.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined)?.reason ?? new Error('Claude returned no grade');
+  const answers: Judged = [];
+  for (let i = 0; i < turns.length; i++) {
+    const votes = runs.map((r) => r.answers[i]).filter(Boolean);
+    if (!votes.length) continue;
+    const tally = new Map<string, number>();
+    for (const v of votes) tally.set(v.result, (tally.get(v.result) ?? 0) + 1);
+    const [top, n] = [...tally.entries()].sort((a, b) => b[1] - a[1])[0];
+    const result = (n > votes.length / 2 || votes.length === 1 ? top : 'partly') as Judged[number]['result'];
+    answers.push({ ...(votes.find((v) => v.result === result) ?? votes[0]), result });
+  }
+  // Decided by code, not the model: silence counts as "I don't know" (wrong); an answer with no
+  // content ("okay, let's go", "um") isn't an answer (skip); and when the comment itself says the
+  // material doesn't have what was asked, the question was the problem (skip).
+  turns.forEach((t, i) => {
+    if (!answers[i]) return;
+    const said = t.answer.trim().toLowerCase();
+    if (said === '(no answer)') answers[i].result = 'wrong';
+    else if (/^((um+|uh+|hmm+|mm+|okay|ok|yes|yeah|sure|alright|let'?s go|go ahead|right)[\s,.!?-]*)+$/.test(said)) answers[i].result = 'skip';
+    else if (/(doesn'?t|does not|don'?t|do not) (give|say|mention|contain|include)|no (such |specific )?(figure|threshold|number|distance)|not in the (material|lecture|slides)/i.test(answers[i].comment) && answers[i].result === 'wrong')
+      answers[i].result = 'skip';
+  });
+  // The verdict from the grading closest to the final results.
+  const agree = (r: { answers: Judged }) => r.answers.filter((a, i) => answers[i] && a.result === answers[i].result).length;
+  const best = [...runs].sort((a, b) => agree(b) - agree(a))[0];
+  return { grade: gradeFrom(answers.map((a) => a.result)), verdict: best.verdict || runs.find((r) => r.verdict)?.verdict || '', answers };
 }

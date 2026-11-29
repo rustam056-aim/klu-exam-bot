@@ -54,7 +54,7 @@ export function examText(record: ExamRecord, messages: ChatMessage[], grade?: Ex
     'Sustainable Logistics: oral exam (practice)',
     `Date: ${new Date(record.startedAt).toLocaleString()}`,
     `Length: ${clock(record.endedAt - record.startedAt)}`,
-    `Questions answered: ${record.turns.filter((t) => t.answer).length}`,
+    `Questions answered: ${record.turns.filter((t) => t.answer && t.answer !== '(no answer)').length}`,
     `Right / partly / wrong: ${['right', 'partly', 'wrong'].map((r) => record.turns.filter((t) => t.result === r).length).join(' / ')}`,
     `Average time before answering: ${think.length ? seconds(avg) : 'n/a'}`,
     `Practice grade (AI estimate, not the real grade): ${grade ? grade.grade.toFixed(1) : 'n/a'}`,
@@ -147,6 +147,12 @@ export function ExamReport({
 
   const resultOf = (i: number) => grade?.answers[i]?.result ?? answered[i].result
   const count = (r: string) => answered.filter((_, i) => resultOf(i) === r).length
+  // Real answers: not silence and not "can you repeat?" / "um" (the grader's "skip").
+  const realAnswers = answered.filter((t, i) => t.answer !== '(no answer)' && resultOf(i) !== 'skip').length
+  // How the grade comes about (the same rule as the server's gradeFrom): right 1, partly ½, not yet 0.
+  const judged = count('right') + count('partly') + count('wrong')
+  const points = count('right') + count('partly') / 2
+  const pointsText = `${Math.floor(points)}${points % 1 ? '½' : ''}`
 
   function download() {
     const blob = new Blob([examText(record, messages, grade ?? undefined)], { type: 'text/plain;charset=utf-8' })
@@ -196,6 +202,13 @@ export function ExamReport({
               <p className="note">
                 An estimate by the AI, judged against the course material. It isn’t your real grade.
               </p>
+              {judged > 0 && (
+                <p className="note exam-grade-how">
+                  How it’s worked out: right = 1 point, partly = ½, not yet = 0; questions you didn’t get to answer
+                  don’t count. You got {pointsText} of {judged} points ({Math.round((100 * points) / judged)}%). 50% = 4.0 ·
+                  60% = 3.3 · 70% = 2.7 · 80% = 2.0 · 90% = 1.3 · 95% = 1.0.
+                </p>
+              )}
             </div>
           </>
         )}
@@ -208,7 +221,7 @@ export function ExamReport({
         </div>
         <div>
           <dt>Questions answered</dt>
-          <dd>{answered.length}</dd>
+          <dd>{realAnswers}</dd>
         </div>
         <div>
           <dt>Right · partly · not yet</dt>
