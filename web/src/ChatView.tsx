@@ -99,6 +99,22 @@ const examGreeting = (typed: boolean) =>
   `Welcome to your practice oral exam in Sustainable Logistics. It takes about ${EXAM_MINUTES} minutes. I’ll ask you questions about the lecture material, with some follow-up questions, and you just answer ${typed ? 'in writing' : 'out loud'}, like in the real exam. If you feel you can’t answer a topic, just tell me and we’ll move on. And if you start to feel unwell at any point, tell me and we’ll stop. Before we start: how are you feeling today?`
 const EXAM_FEELING_AGAIN = 'Sorry, I didn’t catch that. How are you feeling today? I have to ask this before every exam, for regulatory reasons.'
 
+// Silence after his question (armSilence): first he checks in, said by the app itself...
+const EXAM_NUDGES = [
+  'Are you still there? Take your time. If you’d rather skip this one, just say so and we’ll move on.',
+  'Take your time. If you’re not sure about this one, just tell me and we’ll go on to the next question.',
+]
+const NUDGES = [
+  'Still with me? Take your time. If you’re not sure, just say so and we’ll go through it together.',
+  'Are you still there? No rush. If you don’t know, that’s fine, just say so and I’ll explain.',
+]
+const pickOne = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]
+// ...then, if still nothing comes, this goes to the AI (not shown; the chat shows "(no answer)").
+const SILENT_IN_EXAM =
+  '(The student stayed silent and didn’t answer this question. Count it as "I don’t know": say one short neutral sentence, then ask the next question, on a different topic.)'
+const SILENT_IN_PRACTICE =
+  '(The student stayed silent and didn’t answer. Treat it as "I don’t know": give the answer in one or two short sentences, then ask the next question.)'
+
 // "Can you repeat that?": he says the question again, without his reaction to the last answer
 // ("Good, okay..."), after a short natural lead-in, with at most a word or two changed. Done here,
 // not by the AI, so the question itself stays the same (fair in the exam) and it's instant.
@@ -178,6 +194,8 @@ export function ChatView({
   // The end card: after "Wrap up" (his recap) or after a goodbye (the conversation is over). While
   // it's open the mic is off and the video call is let go (HeyGen stops billing after 30 s).
   const [endCard, setEndCard] = useState<null | 'wrap' | 'bye'>(null)
+  const endCardRef = useRef(endCard)
+  endCardRef.current = endCard
   const inVideo = view === 'call' && videoOn && examPhase !== 'done' && !endCard
   // Once the video call has been opened it stays mounted (hidden) for the rest of the conversation.
   const [videoUsed, setVideoUsed] = useState(false)
@@ -266,6 +284,7 @@ export function ChatView({
   const live = useLiveMic({
     onSpeechStart: () => {
       if (introPlaying.current) return // that's the welcome video, not the student
+      lastSpeechAt.current = Date.now()
       setNote(null)
       // Exam: how long the student took before starting to answer.
       const last = examRecord.current.turns[examRecord.current.turns.length - 1]
@@ -293,6 +312,7 @@ export function ChatView({
     overHim.current = false
     liveRef.current.mute(true)
     setTranscribing(true)
+    transcribingRef.current = true
     let text = ''
     try {
       text = (await transcribe(wav)).trim()
@@ -300,11 +320,14 @@ export function ChatView({
       if (err instanceof DailyLimit) {
         voiceFailed(err)
         setTranscribing(false)
+        transcribingRef.current = false
         return
       }
       stats.current.count('sttFails')
       if (mounted.current) setNote('That didn’t come through. Say it again?')
     }
+    transcribingRef.current = false
+    lastSpeechAt.current = Date.now()
     if (!mounted.current) return
     setTranscribing(false)
     const his = `${hisWords.current} ${[...messagesRef.current].reverse().find((m) => m.role === 'assistant')?.text ?? ''}`
@@ -368,6 +391,48 @@ export function ChatView({
       else if (question) turns.push({ question, askedAt: Date.now() })
     }
     if (liveRef.current.on) chime()
+    // He asked a question (not just the greeting): if nothing comes, he checks in, then moves on.
+    const asked = [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && !m.local)
+    if (asked?.text.includes('?') && examStage.current === null) armSilence('nudge')
+  }
+
+  // Silence after his question (Rustam, 29 Nov: "if you sit in silence, there should be a follow-up").
+  // After 18 s he checks in with one line of his own (no AI call); after 15 s more it counts as
+  // "I don't know" and the AI moves on (exam: next question; practice: the answer, then the next).
+  // Talking, a cough, or a reply being written pushes it back; any answer cancels it. Only with
+  // the mic on in Talk or Video (typing takes as long as it takes).
+  const silenceTimer = useRef(0)
+  const transcribingRef = useRef(false)
+  const lastSpeechAt = useRef(0)
+  function armSilence(stage: 'nudge' | 'move') {
+    window.clearTimeout(silenceTimer.current)
+    silenceTimer.current = window.setTimeout(function check() {
+      if (!mounted.current || now.current.view !== 'call' || !liveRef.current.on) return
+      if (examStage.current !== null || pausedAt.current !== null || endCardRef.current) return
+      if (now.current.examPhase === 'closing' || now.current.examPhase === 'done') return
+      const recent = Date.now() - lastSpeechAt.current < 5000
+      if (busyRef.current || speakingRef.current || transcribingRef.current || liveRef.current.state === 'hearing' || recent) {
+        silenceTimer.current = window.setTimeout(check, 3000)
+        return
+      }
+      const inExam = now.current.examPhase === 'running'
+      if (stage === 'nudge') {
+        const line = pickOne(inExam ? EXAM_NUDGES : NUDGES)
+        setMessages((m) => [...m, { role: 'assistant', local: true, text: line }])
+        void say(line).then(() => {
+          if (!mounted.current) return
+          if (liveRef.current.on) chime()
+          armSilence('move')
+        })
+        return
+      }
+      if (inExam) {
+        const turns = examRecord.current.turns
+        const last = turns[turns.length - 1]
+        if (last && !last.answer) last.answer = '(no answer)'
+      }
+      void send(inExam ? SILENT_IN_EXAM : SILENT_IN_PRACTICE, true, false, true, true)
+    }, stage === 'nudge' ? 18_000 : 15_000)
   }
 
   // Reads a reply aloud. True when he got to the end (false: stopped, interrupted, or no sound).
@@ -479,10 +544,12 @@ export function ChatView({
         saveTalkAnswer(res.check)
         if (!examNow) {
           // For the breakdown after "Wrap up": his question, what the student said, how it went.
-          const lastUser = history.map((m) => m.role === 'user' && !m.meta).lastIndexOf(true)
+          const lastUser = history.map((m) => m.role === 'user' && (!m.meta || m.silent)).lastIndexOf(true)
           const asked = history.slice(0, Math.max(0, lastUser)).reverse().find((m) => m.role === 'assistant' && !m.local)
-          if (lastUser >= 0 && asked)
-            talkLog.current.push({ question: repeatLine(asked.text, false), answer: history[lastUser].text, result: res.check.result })
+          if (lastUser >= 0 && asked) {
+            const answer = history[lastUser].silent ? '(no answer)' : history[lastUser].text
+            talkLog.current.push({ question: repeatLine(asked.text, false), answer, result: res.check.result })
+          }
         }
         const right = res.check.result === 'right' ? 1 : 0
         setScore((s) => ({ answered: s.answered + 1, right: s.right + right }))
@@ -607,11 +674,12 @@ export function ChatView({
     setExamPaused(false)
   }
 
-  async function send(text: string, byVoice = false, wrapUp = false, meta = false) {
+  async function send(text: string, byVoice = false, wrapUp = false, meta = false, silent = false) {
     let said = text.trim()
     if (!said || busyRef.current) return
     stopSpeaking()
     window.clearTimeout(introTimer.current)
+    window.clearTimeout(silenceTimer.current)
     // Back from a break: the clock runs again, and he asks his question again.
     if (pausedAt.current !== null && !meta) {
       resumeExam()
@@ -638,7 +706,7 @@ export function ChatView({
       // Two things said to one question count as one answer.
       if (last) last.answer = last.answer ? `${last.answer} ${said}` : said
     }
-    const next: ChatMessage[] = [...messagesRef.current, { role: 'user', text: said, meta }]
+    const next: ChatMessage[] = [...messagesRef.current, { role: 'user', text: said, meta, silent }]
     messagesRef.current = next
     setMessages(next)
     setDraft('')
@@ -676,7 +744,7 @@ export function ChatView({
             void (speakIt ? say(EXAM_FEELING_AGAIN) : Promise.resolve(true)).then(() => {
               if (!mounted.current || examStage.current !== 'feeling') return
               yourTurn()
-              armIntroTimer(() => void send('(no answer)', true, false, true))
+              armIntroTimer(() => void send('(The student didn’t say how they feel. Don’t comment on that, just go on.)', true, false, true))
             })
           })
         })
@@ -701,6 +769,7 @@ export function ChatView({
     return () => {
       mounted.current = false
       window.clearTimeout(introTimer.current)
+      window.clearTimeout(silenceTimer.current)
       stopSpeaking()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1234,7 +1303,7 @@ export function ChatView({
           <ol className="chat-log" aria-live="polite">
             {messages.map((m, i) => (
               <li key={i} className={`msg msg-${m.role}`}>
-                <p className="msg-text">{m.text}</p>
+                <p className="msg-text">{m.silent ? '(no answer)' : m.text}</p>
                 {m.role === 'assistant' && !m.local && (
                   <div className="msg-extra">
                     <button
