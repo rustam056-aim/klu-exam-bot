@@ -25,7 +25,9 @@ export default function App() {
   // The conversation: an optional question to talk through, and where "back" leads afterwards.
   const [chatSeed, setChatSeed] = useState<ChatSeed | undefined>()
   const [chatMode, setChatMode] = useState<TalkMode | undefined>() // Type, Talk or Video, picked on the home screen
-  const [chatExam, setChatExam] = useState(false) // the 30-minute oral exam
+  const [chatExam, setChatExam] = useState(false) // the oral exam
+  const [chatTopic, setChatTopic] = useState<{ session: number; label: string } | undefined>() // practise one module
+  const [chatLevel, setChatLevel] = useState<'easy' | 'medium' | 'hard' | undefined>() // practise at a level
   const [chatKey, setChatKey] = useState(0)
   const [backTo, setBackTo] = useState<Phase>('start')
   const [readAloud, setReadAloud] = useState<boolean>(() => {
@@ -86,9 +88,17 @@ export default function App() {
     else void loadNext(done, settings, only)
   }
 
-  function openChat(seed?: ChatSeed, mode?: TalkMode, exam = false) {
+  function openChat(
+    seed?: ChatSeed,
+    mode?: TalkMode,
+    exam = false,
+    topic?: { session: number; label: string },
+    level?: 'easy' | 'medium' | 'hard',
+  ) {
     setChatMode(mode)
     setChatExam(exam)
+    setChatTopic(topic)
+    setChatLevel(level)
     setChatSeed(seed)
     setChatKey((k) => k + 1)
     setPhase('chat')
@@ -181,20 +191,32 @@ export default function App() {
             }}
             initial={settings}
             onStart={(s, ids) => start(s, ids)}
-            onChat={(mode) => {
+            onChat={(mode, topic, level) => {
               unlockAudio() // this click lets his greeting start by itself, also on iPhones
               setBackTo('start')
-              openChat(undefined, mode)
+              openChat(undefined, mode, false, topic, level)
             }}
-            onExam={() => {
+            onExam={(mode) => {
               unlockAudio()
               setBackTo('start')
-              openChat(undefined, undefined, true)
+              openChat(undefined, mode, true)
             }}
           />
         )}
 
-        {phase === 'chat' && <ChatView key={chatKey} readAloud={readAloud} seed={chatSeed} mode={chatMode} exam={chatExam} />}
+        {phase === 'chat' && <ChatView
+            key={chatKey}
+            readAloud={readAloud}
+            seed={chatSeed}
+            mode={chatMode}
+            exam={chatExam}
+            topic={chatTopic}
+            level={chatLevel}
+            onHome={() => {
+              stopSpeaking()
+              setPhase('start')
+            }}
+          />}
 
         {phase === 'quiz' && (
           <>

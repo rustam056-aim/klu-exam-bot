@@ -6,7 +6,7 @@ import { FeedbackBox } from './FeedbackBox'
 import { loadProgress, loadTalk, missedIds, resetProgress, sessionStats, talkStats } from './progress'
 import type { SessionInfo, Settings } from './types'
 import type { TalkMode } from './ChatView'
-import { HEYGEN_TEST, avatarEnabled, heygenEnabled, prefetchAvatar, setAvatarKind } from './talkingAvatar'
+import { avatarEnabled, prefetchHeygen } from './talkingAvatar'
 
 // The three ways to talk to Johannes, shown as buttons on the home screen.
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
@@ -44,6 +44,13 @@ const TALK_WAYS: { mode: TalkMode; name: string; text: string; icon: ReactNode }
       </svg>
     ),
   },
+]
+
+// The four ways to do the oral exam (Prof. Meuer, 27 Nov): the new video first.
+const EXAM_WAYS: { key: string; mode: TalkMode; video?: boolean; name: string; text: string; prime?: boolean }[] = [
+  { key: 'heygen', mode: 'video', video: true, name: 'Video', text: 'Face to face with him', prime: true },
+  { key: 'talk', mode: 'talk', name: 'Talk', text: 'Out loud, in his voice' },
+  { key: 'type', mode: 'type', name: 'Type', text: 'In writing' },
 ]
 
 type Option<T extends string> = { value: T; label: string }
@@ -90,11 +97,24 @@ export function StartScreen({
   screen: 'home' | 'practice'
   initial: Settings
   onStart: (s: Settings, onlyIds?: string[]) => void
-  onChat: (mode: TalkMode) => void
-  onExam: () => void
+  onChat: (mode: TalkMode, topic?: { session: number; label: string }, level?: 'easy' | 'medium' | 'hard') => void
+  onExam: (mode: TalkMode) => void
   onScreen: (screen: 'home' | 'practice') => void
 }) {
-  const [settings, setSettings] = useState({ ...initial, length: initial.lengthPref ?? initial.length, quick: false })
+  const [settings, setSettings] = useState(() => {
+    // The level picked on the home card (Mixed / Easy / Medium / Hard) is remembered in this browser.
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('practiceLevel') : null
+    const difficulty = saved === 'mixed' || saved === 'easy' || saved === 'medium' || saved === 'hard' ? saved : initial.difficulty
+    return { ...initial, difficulty, length: initial.lengthPref ?? initial.length, quick: false }
+  })
+  const chooseLevel = (difficulty: Settings['difficulty']) => {
+    setSettings((s) => ({ ...s, difficulty }))
+    try {
+      localStorage.setItem('practiceLevel', difficulty)
+    } catch {
+      /* private mode: just not remembered */
+    }
+  }
   const [progress, setProgress] = useState(loadProgress)
   const [talk, setTalk] = useState(loadTalk)
   const [sessions, setSessions] = useState<SessionInfo[] | null>(null)
@@ -102,18 +122,27 @@ export function StartScreen({
   const [needCode, setNeedCode] = useState(false)
   const [codeInput, setCodeInput] = useState('')
   const [codeError, setCodeError] = useState<string | null>(null)
-  // The Video way only shows up when the talking avatar is set up (asked once the code is in).
-  const [videoAvailable, setVideoAvailable] = useState(false)
-  // Test link ?avatar=heygen: a second video way with the HeyGen avatar, to compare with Simli.
+  // The video way (HeyGen), once HeyGen is set up on the server (asked once the code is in).
   const [heygenAvailable, setHeygenAvailable] = useState(false)
+  // Practise by module: on video with Johannes, or typed exam-style questions (quick, anywhere, no
+  // video minutes). Remembered in this browser.
+  const [practiceMode, setPracticeMode] = useState<'video' | 'type'>(() =>
+    typeof localStorage !== 'undefined' && localStorage.getItem('modulePractice') === 'type' ? 'type' : 'video',
+  )
+  const choosePractice = (m: 'video' | 'type') => {
+    setPracticeMode(m)
+    try {
+      localStorage.setItem('modulePractice', m)
+    } catch {
+      /* private mode: just not remembered */
+    }
+  }
   useEffect(() => {
     if (!sessions) return
-    setAvatarKind('simli')
     void avatarEnabled().then((on) => {
-      setVideoAvailable(on)
-      if (on) prefetchAvatar()
+      setHeygenAvailable(on)
+      if (on) prefetchHeygen()
     })
-    if (HEYGEN_TEST) void heygenEnabled().then(setHeygenAvailable)
   }, [sessions])
 
   function load(afterCodeEntry = false) {
@@ -189,11 +218,18 @@ export function StartScreen({
     }
   }
 
+  const everythingAvailable = all.reduce((n, m) => n + availableIn(m), 0)
+  // Practise a module (or anything): a video conversation when the video is set up, else Talk
+  // (his photo and voice).
+  const practise = (topic?: { session: number; label: string }) => {
+    onChat(heygenAvailable ? 'video' : 'talk', topic, settings.difficulty === 'mixed' ? undefined : settings.difficulty)
+  }
+
   if (screen === 'home') {
     return (
       <section className="start">
         <h1>Practise for the Sustainable Logistics exam</h1>
-        <p className="lede">Two ways to get ready: talk it through with Johannes, or practise exam questions by module.</p>
+        <p className="lede">Do a practice oral exam with Johannes, or let him quiz you on one module.</p>
 
         <div className="modes">
           <div className="card mode mode-talk">
@@ -206,65 +242,38 @@ export function StartScreen({
               </svg>
             </span>
             <span className="mode-title">
-              Talk to Johannes <span className="tag">AI tutor</span>
+              Oral exam <span className="tag">15 min</span>
             </span>
             <span className="mode-text">
-              A conversation about the course. Ask anything, let him quiz you, or do a mock oral exam. Pick how:
+              Like the real thing: he asks about the lectures, with follow-up questions. Practice grade at the end. Pick how:
             </span>
             <div className="talk-ways">
-              {TALK_WAYS.filter((w) => w.mode !== 'video' || videoAvailable).map((w) => (
+              {EXAM_WAYS.filter((w) => !w.video || heygenAvailable).map((w) => (
                 <button
-                  key={w.mode}
-                  className="talk-way"
+                  key={w.key}
+                  className={`talk-way${w.prime ? ' is-prime' : ''}`}
                   type="button"
                   disabled={!sessions}
-                  onClick={() => {
-                    setAvatarKind('simli')
-                    onChat(w.mode)
-                  }}
+                  onClick={() => onExam(w.mode)}
                 >
                   <span className="talk-way-icon" aria-hidden="true">
-                    {w.icon}
+                    {TALK_WAYS.find((t) => t.mode === w.mode)?.icon}
                   </span>
                   <span className="talk-way-name">{w.name}</span>
                   <span className="talk-way-text">{w.text}</span>
                 </button>
               ))}
-              {heygenAvailable && (
-                <button
-                  className="talk-way"
-                  type="button"
-                  disabled={!sessions}
-                  onClick={() => {
-                    setAvatarKind('heygen')
-                    onChat('video')
-                  }}
-                >
-                  <span className="talk-way-icon" aria-hidden="true">
-                    {TALK_WAYS[2].icon}
-                  </span>
-                  <span className="talk-way-name">Video · HeyGen</span>
-                  <span className="talk-way-text">The new video, to compare</span>
-                </button>
-              )}
             </div>
-            <button
-              className="talk-exam"
-              type="button"
-              disabled={!sessions}
-              onClick={() => {
-                setAvatarKind(heygenAvailable ? 'heygen' : 'simli')
-                onExam()
-              }}
-            >
-              <span className="talk-exam-name">Oral exam</span>
-              <span className="talk-exam-text">15 minutes with him, like the real thing. Practice grade at the end.</span>
-            </button>
-            <span className="mode-stat">
-              {talked.answered > 0
-                ? `So far: ${talked.right} of ${talked.answered} of his questions right`
-                : 'He answers in Prof. Meuer’s voice'}
-            </span>
+            <p className="headphones-note">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                <path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z" />
+              </svg>
+              <span>
+                <strong>Use headphones</strong>, ideally with a mic. In a room with others, a laptop mic picks up your neighbours.
+              </span>
+            </p>
+            <span className="mode-stat">The grade is an estimate by the AI, not your real grade</span>
           </div>
 
           <div className="card mode mode-practice">
@@ -277,16 +286,65 @@ export function StartScreen({
               </svg>
             </span>
             <span className="mode-title">Practise by module</span>
+            <div className="seg practice-seg" role="tablist" aria-label="How to practise">
+              {(['video', 'type'] as const).map((m) => (
+                <button key={m} type="button" role="tab" aria-selected={practiceMode === m} onClick={() => choosePractice(m)}>
+                  <span aria-hidden="true">{TALK_WAYS.find((t) => t.mode === m)?.icon}</span>
+                  {m === 'video' ? 'Video' : 'Type'}
+                </button>
+              ))}
+            </div>
+            <div className="seg level-seg" role="radiogroup" aria-label="Level">
+              {(['mixed', 'easy', 'medium', 'hard'] as const).map((d) => (
+                <button key={d} type="button" role="radio" aria-checked={settings.difficulty === d} onClick={() => chooseLevel(d)}>
+                  {d.charAt(0).toUpperCase() + d.slice(1)}
+                </button>
+              ))}
+            </div>
             <span className="mode-text">
-              Exam-style questions, with feedback and the source slide. Pick a module:
+              {practiceMode === 'video'
+                ? 'Johannes quizzes you on one module, face to face on video. Pick a module:'
+                : 'Exam-style questions with hints, feedback and the source slide. Quick to do anywhere. Pick a module:'}
             </span>
             <div className="map-chips">
-              {sessions
-                ? all.map((m) => {
+              {sessions ? (
+                <>
+                  <button
+                    type="button"
+                    className="map-chip"
+                    onClick={() => (practiceMode === 'video' ? practise() : startModule('all', everythingAvailable))}
+                  >
+                    {practiceMode === 'video' ? 'Any topic' : 'All modules'}
+                  </button>
+                  {all.map((m) => {
+                    const label = m.label ?? `Session ${m.session}`
+                    if (practiceMode === 'video') {
+                      const st = talkStats(talk, m.session)
+                      return (
+                        <button
+                          key={m.session}
+                          type="button"
+                          className="map-chip"
+                          title={label}
+                          aria-label={`${label}: ${st.answered ? `${st.right} of ${st.answered} of his questions right` : 'not practised yet'}`}
+                          onClick={() => practise({ session: m.session, label })}
+                          style={{
+                            ['--right' as string]: `${st.answered ? (100 * st.right) / st.answered : 0}%`,
+                            ['--tried' as string]: st.answered ? '100%' : '0%',
+                          }}
+                        >
+                          {shortName(m)}
+                          {st.answered > 0 && (
+                            <span className="map-count" aria-hidden="true">
+                              {st.right}/{st.answered}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    }
                     const st = sessionStats(progress, m.session)
                     const available = availableIn(m)
                     const done = st.right >= m.count && m.count > 0
-                    const label = m.label ?? `Session ${m.session}`
                     return (
                       <button
                         key={m.session}
@@ -309,32 +367,41 @@ export function StartScreen({
                         )}
                       </button>
                     )
-                  })
-                : [86, 86, 86, 56, 68, 74, 126, 128, 88, 112].map((w, i) => (
-                    <span key={i} className="map-chip is-loading" style={{ width: w }} />
-                  ))}
+                  })}
+                </>
+              ) : (
+                [86, 86, 86, 56, 68, 74, 126, 128, 88, 112].map((w, i) => <span key={i} className="map-chip is-loading" style={{ width: w }} />)
+              )}
             </div>
-            <button
-              className="quick-go"
-              type="button"
-              disabled={!sessions}
-              onClick={() =>
-                onStart({ ...settings, session: 'all', difficulty: 'mixed', length: 5, lengthPref: settings.length, quick: true })
-              }
-            >
-              <span className="quick-go-name">Quick 5</span>
-              <span className="quick-go-text">5 questions from everything · 3 min</span>
-            </button>
+            {practiceMode === 'type' && (
+              <button
+                className="quick-go"
+                type="button"
+                disabled={!sessions}
+                onClick={() =>
+                  onStart({ ...settings, session: 'all', difficulty: 'mixed', length: 5, lengthPref: settings.length, quick: true })
+                }
+              >
+                <span className="quick-go-name">Quick 5</span>
+                <span className="quick-go-text">5 questions from everything · 3 min</span>
+              </button>
+            )}
             <span className="mode-stat">
-              {tried > 0
-                ? `So far: ${tried} of ${totalQuestions} questions tried, ${right} right`
-                : sessions
-                  ? `${totalQuestions} questions in ${all.length} modules`
-                  : 'Loading…'}
+              {practiceMode === 'video'
+                ? talked.answered > 0
+                  ? `So far: ${talked.right} of ${talked.answered} of his questions right`
+                  : 'He answers in Prof. Meuer’s voice'
+                : tried > 0
+                  ? `So far: ${tried} of ${totalQuestions} questions tried, ${right} right`
+                  : sessions
+                    ? `${totalQuestions} questions in ${all.length} modules`
+                    : 'Loading…'}
             </span>
-            <button className="mode-more" type="button" disabled={!sessions} onClick={() => onScreen('practice')}>
-              All modules and options <span aria-hidden="true">→</span>
-            </button>
+            {practiceMode === 'type' && (
+              <button className="mode-more" type="button" disabled={!sessions} onClick={() => onScreen('practice')}>
+                All modules and options <span aria-hidden="true">→</span>
+              </button>
+            )}
           </div>
         </div>
 

@@ -67,6 +67,38 @@ Judge every answer only against the course material below. Be fair but realistic
 - The grade (German scale) reflects the whole exam: how many questions were answered well, depth in follow-ups, precision with facts (ranges, rankings and what matters most count; exact figures are not expected). Very short exams with few answers can't get a top grade.
 - The verdict is spoken by the professor to the student ("you", first person "my lectures"), clearly a practice estimate.`;
 
+// The cached part of the grading request (the rubric, the tool and the whole course), shared with
+// the warm-up so both hit the same cache.
+function gradePrefix(questions: ChatQuestion[]) {
+  return {
+    system: [
+      { type: 'text', text: RUBRIC },
+      { type: 'text', text: knowledge(questions), cache_control: { type: 'ephemeral', ttl: '1h' } }, // 1 h: stays warm through a class, so 20 students starting at once don't each write it (cache writes count toward the 500k tokens/min limit)
+    ],
+    tools: [gradeTool(modulesOf(questions))],
+    tool_choice: { type: 'tool', name: 'record_exam_grade' },
+  };
+}
+
+// Keeps the grading cache warm too (a class finishes its exams at about the same time).
+export async function warmGradeCache(
+  questions: ChatQuestion[],
+  env: { ANTHROPIC_API_KEY?: string; ANTHROPIC_MODEL?: string; ANTHROPIC_CHAT_MODEL?: string },
+): Promise<string> {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': env.ANTHROPIC_API_KEY!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: env.ANTHROPIC_CHAT_MODEL || env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
+      max_tokens: 64,
+      ...gradePrefix(questions),
+      messages: [{ role: 'user', content: 'Cache warm-up, no exam yet: answer with one word.' }],
+    }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { usage?: { cache_read_input_tokens?: number; cache_creation_input_tokens?: number } };
+  return res.ok ? `read ${data.usage?.cache_read_input_tokens ?? 0}, written ${data.usage?.cache_creation_input_tokens ?? 0}` : `failed ${res.status}`;
+}
+
 export async function gradeExam(
   turns: ExamTurnIn[],
   questions: ChatQuestion[],
@@ -86,15 +118,10 @@ export async function gradeExam(
     body: JSON.stringify({
       model: env.ANTHROPIC_CHAT_MODEL || env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
       max_tokens: 2000,
-      system: [
-        { type: 'text', text: RUBRIC },
-        { type: 'text', text: knowledge(questions), cache_control: { type: 'ephemeral' } },
-      ],
-      tools: [gradeTool(modules)],
-      tool_choice: { type: 'tool', name: 'record_exam_grade' },
+      ...gradePrefix(questions),
       messages: [{ role: 'user', content: `The exam (${turns.length} answers):\n\n${transcript}\n\nGrade it.` }],
     }),
-  }), 'Exam grade: Claude');
+  }), 'Exam grade: Claude', 5, 10_000); // the student waits on "grading" anyway: more patience
   if (!res.ok) throw new Error(`Claude ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = (await res.json()) as { content?: { type: string; input?: Partial<ExamGrade> & { answers?: unknown } }[] };
   const input = data.content?.find((c) => c.type === 'tool_use')?.input;

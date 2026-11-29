@@ -1,5 +1,7 @@
 import { accessHeaders, checkLimit } from './access'
-import { VIDEO_BUFFER_MS, avatarKind, avatarLive, clearAvatar, heygenCall, nextAvatarSpeaking, sendToAvatar } from './talkingAvatar'
+import { HEYGEN_OWN_VOICE } from './heygenAvatar'
+import type { HeygenCall } from './heygenAvatar'
+import { avatarLive, clearAvatar, heygenCall } from './talkingAvatar'
 
 // Voice helpers. All calls go through our backend; the ElevenLabs key never reaches the browser.
 
@@ -91,7 +93,6 @@ const RESUME_BACK_S = 0.4
 
 export function pauseSpeaking(): boolean {
   if (hgVoice) return pauseHeygenVoice()
-  if (avatarVoice) return pauseAvatarVoice()
   if (!player || !playing || player.paused) return false
   pausedAt = generation
   player.pause()
@@ -101,7 +102,6 @@ export function pauseSpeaking(): boolean {
 
 export function resumeSpeaking() {
   if (hgHeld) return resumeHeygenVoice()
-  if (avatarHeld) return resumeAvatarVoice()
   if (!player || pausedAt === null || pausedAt !== generation) return
   pausedAt = null
   setSpeaking(true)
@@ -117,20 +117,15 @@ export function audioContext(): AudioContext | null {
 
 export function stopSpeaking() {
   pausedAt = null
-  avatarVoice = false
-  avatarGoOn = false
-  avatarHeld = null
-  avatarSegments = []
   hgVoice = false
   hgSent = []
   hgHeld = null
   hgGoOn = false
-  const wake = avatarWake
-  avatarWake = null
+  hgPlayFrom = null
+  hgScheduled = 0
   const hgWaking = hgWake
   hgWake = null
   generation++
-  wake?.()
   hgWaking?.()
   if (avatarLive() && playing) clearAvatar()
   stopVoiceSources()
@@ -171,10 +166,10 @@ export function splitForSpeech(text: string): string[] {
   return m ? [m[1], m[2]] : [t]
 }
 
-// ---- Through the talking avatar: raw audio goes to Simli, which plays it with moving lips ----
+// ---- Raw audio for the video (HeyGen moves his lips to it) ----
 const pcmCache = new Map<string, Promise<Uint8Array>>()
 
-// rate: 16000 for Simli, 24000 for HeyGen.
+// rate: 24000 for HeyGen.
 function pcmFor(text: string, extra: { chat?: boolean; previous?: string; next?: string; rate?: number }): Promise<Uint8Array> {
   const key = JSON.stringify([text, extra.chat ?? false, extra.previous ?? '', extra.next ?? '', extra.rate ?? 16000])
   let pcm = pcmCache.get(key)
@@ -194,9 +189,7 @@ function pcmFor(text: string, extra: { chat?: boolean; previous?: string; next?:
   return pcm
 }
 
-// His voice with the avatar: the same raw audio goes to Simli (for the lips) and to our own speakers
-// (Web Audio). Each piece starts playing the moment Simli starts moving his lips to it, and the next
-// pieces follow without a gap, so voice and lips stay together.
+// His voice played by us through Web Audio (the rest of a sentence when the video dropped, or ?hgvoice=ours).
 let voiceSources: AudioBufferSourceNode[] = []
 
 function stopVoiceSources() {
@@ -211,181 +204,34 @@ function stopVoiceSources() {
   voiceSources = []
 }
 
-function pcmToBuffer(ctx: AudioContext, pcm: Uint8Array): AudioBuffer {
+function pcmToBuffer(ctx: AudioContext, pcm: Uint8Array, rate = 16000): AudioBuffer {
   const samples = pcm.length >> 1
-  const buffer = ctx.createBuffer(1, Math.max(1, samples), 16000)
+  const buffer = ctx.createBuffer(1, Math.max(1, samples), rate)
   const out = buffer.getChannelData(0)
   const view = new DataView(pcm.buffer, pcm.byteOffset, samples * 2)
   for (let i = 0; i < samples; i++) out[i] = view.getInt16(i * 2, true) / 32768
   return buffer
 }
 
-// While he talks through the avatar: what's scheduled (to know where he is when paused), and while
-// paused, the audio he still has to say (the rest of the piece he was in, and pieces not yet played).
-type Segment = { pcm: Uint8Array; at: number; src: AudioBufferSourceNode }
-let avatarVoice = false // speakViaAvatar is running
-let avatarSegments: Segment[] = []
-let avatarHeld: Uint8Array[] | null = null // non-null = paused
-let avatarWake: (() => void) | null = null // resolves the wait while paused (resume or stop)
-let avatarGoOn = false // "go on" came before anything was waiting for it
-
-// The student started talking: stop voice and lips right away, but remember where he was.
-function pauseAvatarVoice(): boolean {
-  const ctx = tones
-  if (!ctx || !playing || avatarHeld) return false
-  const now = ctx.currentTime
-  const held: Uint8Array[] = []
-  for (const seg of avatarSegments) {
-    const duration = seg.pcm.length / 2 / 16000
-    if (now < seg.at) held.push(seg.pcm)
-    else if (now < seg.at + duration) {
-      const from = Math.max(0, Math.floor((now - seg.at - RESUME_BACK_S) * 16000)) * 2
-      held.push(seg.pcm.subarray(from))
-    }
-  }
-  avatarHeld = held
-  avatarGoOn = false
-  avatarSegments = []
-  stopVoiceSources()
-  clearAvatar()
-  setSpeaking(false)
-  return true
-}
-
-// It was nothing (a cough, his own echo) or the student said "go on": carry on from there.
-function resumeAvatarVoice() {
-  if (!avatarHeld) return
-  setSpeaking(true)
-  avatarGoOn = true
-  const wake = avatarWake
-  avatarWake = null
-  wake?.() // speakViaAvatar picks the held audio up again
-}
-
-// Plays one piece: sent to Simli for the lips, and played by us once the lips start moving
-// (after a gap) or right after the previous piece.
-async function playPiece(ctx: AudioContext, pcm: Uint8Array, next: number, mine: number): Promise<number | null> {
-  const afterGap = next <= ctx.currentTime // nothing is playing: wait for the lips to start
-  const lipsStart = afterGap ? nextAvatarSpeaking(1500) : null
-  sendToAvatar(pcm)
-  if (lipsStart) {
-    await lipsStart
-    if (mine !== generation || avatarHeld) return null
-  }
-  const src = ctx.createBufferSource()
-  src.buffer = pcmToBuffer(ctx, pcm)
-  src.connect(ctx.destination)
-  // With a smoothing buffer on his video (?buffer=), the lips show up that much later: wait too.
-  const at = Math.max(next, ctx.currentTime + (afterGap ? VIDEO_BUFFER_MS / 1000 : 0))
-  src.start(at)
-  voiceSources.push(src)
-  avatarSegments.push({ pcm, at, src })
-  return at + src.buffer.duration
-}
-
-// (Functions, so TypeScript doesn't assume these can't change while we wait.)
-const heldAudio = (): Uint8Array[] | null => avatarHeld
-const waitWhilePaused = () =>
-  avatarGoOn
-    ? Promise.resolve()
-    : new Promise<void>((resolve) => {
-        avatarWake = resolve
-      })
-
-async function speakViaAvatar(parts: Promise<Uint8Array>[], mine: number): Promise<boolean> {
-  const ctx = audioContext()
-  if (!ctx) throw new Error('no audio')
-  if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined)
-  avatarVoice = true
-  avatarSegments = []
-  avatarHeld = null
-  let next = 0 // audio-clock time where the next piece starts
-
-  // Paused: wait until he may go on (or is stopped), then play what was held back.
-  async function goOnAfterPause(): Promise<boolean> {
-    await waitWhilePaused()
-    avatarGoOn = false
-    if (mine !== generation) return false
-    const held = heldAudio() ?? []
-    avatarHeld = null
-    next = 0
-    for (let i = 0; i < held.length; i++) {
-      if (held[i].length < 2) continue
-      const end = await playPiece(ctx!, held[i], next, mine)
-      if (mine !== generation) return false
-      if (end === null) {
-        // Paused again before this piece started: keep it (and the rest) for later.
-        heldAudio()?.unshift(...held.slice(i))
-        break
-      }
-      next = end
-    }
-    return true
-  }
-
-  try {
-    const queue = [...parts]
-    for (;;) {
-      if (heldAudio()) {
-        if (!(await goOnAfterPause())) return false
-        continue
-      }
-      const part = queue.shift()
-      if (!part) break
-      const pcm = await part
-      if (mine !== generation) return false
-      if (pcm.length < 2) continue
-      const paused = heldAudio()
-      if (paused) {
-        paused.push(pcm) // arrived while paused: say it after going on
-        continue
-      }
-      const end = await playPiece(ctx, pcm, next, mine)
-      if (mine !== generation) return false
-      if (end === null) {
-        heldAudio()?.unshift(pcm) // paused while waiting for the lips: not played yet
-        continue
-      }
-      next = end
-    }
-    // Everything is scheduled: wait until he's done (or paused again, or stopped).
-    for (;;) {
-      if (mine !== generation) return false
-      if (heldAudio()) {
-        if (!(await goOnAfterPause())) return false
-        continue
-      }
-      const left = next - ctx.currentTime
-      if (left <= 0) break
-      await new Promise<void>((resolve) => {
-        const timer = window.setTimeout(resolve, Math.min(250, left * 1000 + 20))
-        finishCurrent = () => {
-          window.clearTimeout(timer)
-          resolve()
-        }
-      })
-    }
-    voiceSources = []
-    return true
-  } finally {
-    if (mine === generation) {
-      avatarVoice = false
-      avatarSegments = []
-      avatarHeld = null
-    }
-  }
-}
-
 // ---- Through the HeyGen avatar: it plays his voice itself, in sync with the lips ----
 // We send the audio and wait until HeyGen says he's done. When the student cuts in, we cut him off
 // (interrupt) and keep what he hadn't said yet (from about where he was, minus 0.4 s), so "go on"
-// continues from there, like with Simli.
+// continues from there.
 let hgVoice = false // speakViaHeygen is running
 let hgSent: Uint8Array[] = [] // the audio of what he's saying now
 let hgHeld: Uint8Array[] | null = null // non-null = paused: what's still to say
 let hgGoOn = false
 let hgWake: (() => void) | null = null
 const HG_RATE = 24000
+// Normally HeyGen plays his voice itself, lip-synced (heygenAvatar.ts routeVoice). Only with
+// ?hgvoice=ours do we play it from our own speakers, starting when HeyGen reports the lips start,
+// plus a small delay because the video arrives a moment after that report (?hgdelay=ms; default 200).
+const HG_DELAY_S = (() => {
+  const n = Number(typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hgdelay') : NaN)
+  return Number.isFinite(n) && n >= 0 && n <= 2000 ? n / 1000 : 0.2
+})()
+let hgPlayFrom: number | null = null // AudioContext time the current utterance started playing
+let hgScheduled = 0 // bytes of the current utterance scheduled so far
 
 function pauseHeygenVoice(): boolean {
   const call = heygenCall()
@@ -396,11 +242,20 @@ function pauseHeygenVoice(): boolean {
     all.set(p, at)
     at += p.length
   }
-  const said = call.startedAt === null ? 0 : (performance.now() - call.startedAt) / 1000
+  const ctx = audioContext()
+  const said =
+    hgPlayFrom !== null && ctx
+      ? Math.max(0, ctx.currentTime - hgPlayFrom)
+      : call.startedAt === null
+        ? 0
+        : (performance.now() - call.startedAt) / 1000
   const from = Math.max(0, Math.floor((said - RESUME_BACK_S) * HG_RATE)) * 2
   hgHeld = from < all.length ? [all.subarray(from)] : []
   hgSent = []
   hgGoOn = false
+  stopVoiceSources()
+  hgPlayFrom = null
+  hgScheduled = 0
   call.interrupt()
   setSpeaking(false)
   return true
@@ -416,6 +271,7 @@ function resumeHeygenVoice() {
 }
 
 const heygenHeld = (): Uint8Array[] | null => hgHeld
+const heygenPlayFrom = (): number | null => hgPlayFrom
 const heygenGoOn = (): boolean => hgGoOn
 const waitHeygenGoOn = () =>
   hgGoOn
@@ -424,22 +280,76 @@ const waitHeygenGoOn = () =>
         hgWake = resolve
       })
 
+// The video session ended while he was talking (HeyGen's time limit or the connection): say the
+// rest of it through the normal speakers, from about where he was (minus 0.4 s).
+async function finishLocally(call: HeygenCall, ctx: AudioContext, mine: number): Promise<boolean> {
+  const all = new Uint8Array(hgSent.reduce((n, p) => n + p.length, 0))
+  let at = 0
+  for (const p of hgSent) {
+    all.set(p, at)
+    at += p.length
+  }
+  const said = call.startedAt === null ? 0 : (performance.now() - call.startedAt) / 1000
+  const from = Math.max(0, Math.floor((said - RESUME_BACK_S) * HG_RATE)) * 2
+  if (from >= all.length - 2) return true
+  const src = ctx.createBufferSource()
+  src.buffer = pcmToBuffer(ctx, all.subarray(from), HG_RATE)
+  src.connect(ctx.destination)
+  voiceSources.push(src)
+  await new Promise<void>((resolve) => {
+    src.onended = () => resolve()
+    src.start()
+  })
+  return mine === generation
+}
+
 async function speakViaHeygen(parts: Promise<Uint8Array>[], mine: number): Promise<boolean> {
   const call = heygenCall()
-  if (!call) throw new Error('no avatar')
+  const ctx = audioContext()
+  if (!call || !ctx) throw new Error('no avatar')
   hgVoice = true
   hgSent = []
   hgHeld = null
   hgGoOn = false
+  hgPlayFrom = null
+  hgScheduled = 0
+  let fallback = 0
+  // Play a piece of his voice right after what's already scheduled for this utterance.
+  const schedule = (pcm: Uint8Array) => {
+    if (hgPlayFrom === null) return
+    const src = ctx.createBufferSource()
+    src.buffer = pcmToBuffer(ctx, pcm, HG_RATE)
+    src.connect(ctx.destination)
+    src.start(Math.max(ctx.currentTime, hgPlayFrom + hgScheduled / (HG_RATE * 2)))
+    voiceSources.push(src)
+    hgScheduled += pcm.length
+  }
+  // The lips start: play what's been sent so far; later pieces follow as they come.
+  const startPlaying = () => {
+    window.clearTimeout(fallback)
+    if (mine !== generation || hgPlayFrom !== null || heygenHeld()) return
+    hgPlayFrom = ctx.currentTime + HG_DELAY_S
+    hgScheduled = 0
+    for (const p of hgSent) schedule(p)
+  }
+  if (HEYGEN_OWN_VOICE) call.routeVoice(ctx)
+  else call.onSpeakStarted = startPlaying
   const send = (pcm: Uint8Array) => {
+    const first = hgSent.length === 0
     call.say(pcm)
     hgSent.push(pcm)
+    if (HEYGEN_OWN_VOICE) return // HeyGen plays it, in sync with the lips
+    if (hgPlayFrom !== null) schedule(pcm)
+    // If HeyGen never reports the lips starting, play anyway after 2.5 s (better late than mute).
+    else if (first) fallback = window.setTimeout(startPlaying, 2500)
   }
   const sendHeld = () => {
     const held = heygenHeld() ?? []
     hgHeld = null
     hgGoOn = false
     hgSent = []
+    hgPlayFrom = null
+    hgScheduled = 0
     for (const p of held) if (p.length > 1) send(p)
   }
   try {
@@ -467,13 +377,28 @@ async function speakViaHeygen(parts: Promise<Uint8Array>[], mine: number): Promi
       ])
       if (mine !== generation) return false
       if (outcome === 'interrupted' && heygenHeld()) continue // the student cut in: wait, maybe go on
+      if (outcome === 'closed' || call.isClosed) return await finishLocally(call, ctx, mine)
+      const playFrom = heygenPlayFrom()
+      if (outcome === 'ended' && HEYGEN_OWN_VOICE) {
+        // "Done" comes over the WebSocket a moment before his last word reaches the speakers.
+        await new Promise((r) => window.setTimeout(r, 300))
+        if (mine !== generation) return false
+      } else if (outcome === 'ended' && playFrom !== null) {
+        // Let our own playback of his voice finish (it runs a moment behind the lips).
+        const left = playFrom + hgScheduled / (HG_RATE * 2) - ctx.currentTime
+        if (left > 0) await new Promise((r) => window.setTimeout(r, Math.min(left, 30) * 1000))
+        if (mine !== generation) return false
+      }
       return outcome !== 'interrupted'
     }
   } finally {
+    window.clearTimeout(fallback)
+    if (call.onSpeakStarted === startPlaying) call.onSpeakStarted = null
     if (mine === generation) {
       hgVoice = false
       hgSent = []
       hgHeld = null
+      hgPlayFrom = null
     }
   }
 }
@@ -500,13 +425,8 @@ export async function speak(text: string, options: SpeakOptions = {}): Promise<b
   const parts = options.chat ? splitForSpeech(text) : [text]
   if (options.chat && avatarLive()) {
     try {
-      if (avatarKind() === 'heygen')
-        return await speakViaHeygen(
-          parts.map((part, i) => pcmFor(part, { chat: true, previous: parts[i - 1], next: parts[i + 1], rate: HG_RATE })),
-          mine,
-        )
-      return await speakViaAvatar(
-        parts.map((part, i) => pcmFor(part, { chat: true, previous: parts[i - 1], next: parts[i + 1] })),
+      return await speakViaHeygen(
+        parts.map((part, i) => pcmFor(part, { chat: true, previous: parts[i - 1], next: parts[i + 1], rate: HG_RATE })),
         mine,
       )
     } finally {
@@ -548,26 +468,13 @@ export async function speakInParts(first: string, rest: Promise<string>): Promis
   const mine = generation
   setSpeaking(true)
   playing = true
-  if (avatarLive() && avatarKind() === 'heygen') {
+  if (avatarLive()) {
     try {
       const firstPcm = pcmFor(first, { chat: true, rate: HG_RATE })
       const restPcm = rest.then((r) =>
         r.trim() ? pcmFor(r.trim(), { chat: true, previous: first, rate: HG_RATE }) : new Uint8Array(),
       )
       return await speakViaHeygen([firstPcm, restPcm], mine)
-    } finally {
-      if (mine === generation) {
-        playing = false
-        finishCurrent = null
-        setSpeaking(false)
-      }
-    }
-  }
-  if (avatarLive()) {
-    try {
-      const firstPcm = pcmFor(first, { chat: true })
-      const restPcm = rest.then((r) => (r.trim() ? pcmFor(r.trim(), { chat: true, previous: first }) : new Uint8Array()))
-      return await speakViaAvatar([firstPcm, restPcm], mine)
     } finally {
       if (mine === generation) {
         playing = false

@@ -4,7 +4,7 @@
 // Read at /api/trial/list?admin=<ADMIN_CODE>.
 
 type KV = {
-  put(key: string, value: string): Promise<void>;
+  put(key: string, value: string, o?: { expirationTtl?: number }): Promise<void>;
   get(key: string): Promise<string | null>;
   list(o: { prefix: string; limit?: number; cursor?: string }): Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>;
 };
@@ -68,10 +68,10 @@ export function cleanTrial(body: unknown): TrialAnswers | null {
   return { at: new Date().toISOString(), scales, choices, texts };
 }
 
-export async function saveTrial(kv: KV | undefined, answers: TrialAnswers) {
+export async function saveTrial(kv: KV | undefined, answers: TrialAnswers, expirationTtl?: number) {
   console.log('Trial feedback:', JSON.stringify(answers).slice(0, 2000));
   if (!kv) return;
-  await kv.put(`trial:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, JSON.stringify(answers));
+  await kv.put(`trial:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, JSON.stringify(answers), { expirationTtl });
 }
 
 // The overview page for Prof. Meuer: averages per statement, counts per choice, then every answer.

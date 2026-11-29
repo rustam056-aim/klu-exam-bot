@@ -349,7 +349,7 @@ function FlagBox({
       )}
       {flag.state === 'limit' && (
         <p className="error" role="alert">
-          That’s the most you can send today.
+          That’s all the answers you can send today. Prof. Meuer will see the ones you’ve already sent.
         </p>
       )}
     </form>

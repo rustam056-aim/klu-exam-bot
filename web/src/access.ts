@@ -41,19 +41,31 @@ export function accessQuery(): string {
 
 export class NeedsCode extends Error {}
 
-// The student has used today's share (voice, conversation or practice). Resets the next day.
+// The student has used today's share (voice, conversation, video...). Resets the next day (UTC).
+// Each message says which part is used up and what still works, so nobody is left stuck.
+const MINE: Record<string, string> = {
+  voice: 'You’ve used today’s voice time. You can keep going by typing; his voice is back tomorrow.',
+  listen: 'You’ve used today’s recordings. You can keep going by typing; the mic is back tomorrow.',
+  chat: 'You’ve talked with Johannes a lot today, so the conversation is done for today. The written practice questions still work, and he’s back tomorrow.',
+  practice: 'You’ve checked a lot of answers today, so this part is done for today. You can still talk to Johannes, and it’s back tomorrow.',
+  avatar: 'You’ve used today’s video sessions, so we’ll carry on with voice. The video is back tomorrow.',
+  trial: 'Thanks, we already have your answers from today.',
+}
+const EVERYONE: Record<string, string> = {
+  voice: 'So many students practised today that his voice is resting until tomorrow. You can keep going by typing.',
+  listen: 'So many students practised today that the mic is resting until tomorrow. You can keep going by typing.',
+  chat: 'So many students talked with Johannes today that he’s resting until tomorrow. The written practice questions still work.',
+  avatar: 'So many students used the video today that it’s resting until tomorrow, so we’ll carry on with voice.',
+}
+
 export class DailyLimit extends Error {
   kind: string
   // everyone = the limit for the whole site (all students together) is reached, not just yours
   constructor(kind: string = '', everyone = false) {
     super(
       everyone
-        ? kind === 'voice'
-          ? 'So many students practised today that his voice is resting until tomorrow. You can keep practising by typing.'
-          : 'So many students practised today that the tool has reached its limit for today. It’s back tomorrow.'
-        : kind === 'voice'
-          ? 'You’ve used today’s voice time. You can keep practising by typing; his voice is back tomorrow.'
-          : 'You’ve reached today’s limit. It resets tomorrow, see you then!',
+        ? (EVERYONE[kind] ?? 'So many students practised today that this part is resting until tomorrow. Sorry about that!')
+        : (MINE[kind] ?? 'You’ve reached today’s limit for this part. It’s back tomorrow.'),
     )
     this.kind = kind
   }

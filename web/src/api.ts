@@ -91,13 +91,15 @@ export const api = {
     wrapUp = false,
     onFirst?: (sentence: string) => void,
     greeting?: string,
-    exam?: { minutesLeft: number; ending?: boolean }, // the timed oral exam
+    exam?: { minutesLeft: number; ending?: boolean; intro?: 'feeling' | 'questions' }, // the timed oral exam
     recentSources?: string[], // main source of each of his last replies, newest last
+    focus?: number, // practising one module (its session number)
+    level?: 'easy' | 'medium' | 'hard', // the level the student picked
   ): Promise<ChatReply> => {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...accessHeaders() },
-      body: JSON.stringify({ messages, stream: true, greeting, exam, recentSources, ...(wrapUp ? { wrapUp: true } : {}) }),
+      body: JSON.stringify({ messages, stream: true, greeting, exam, recentSources, focus, level, ...(wrapUp ? { wrapUp: true } : {}) }),
     })
     if (res.status === 401) throw new NeedsCode()
     await checkLimit(res)
@@ -135,6 +137,8 @@ export type ChatReply = {
   first?: string // already handed to onFirst
   rest?: string // what's left to read after the first sentence
   examOver?: boolean // timed exam: the student asked to end it, this was his closing
+  chatOver?: boolean // normal conversation: the student said goodbye, this was his goodbye
+  examPaused?: boolean // timed exam: the student asked for a break, the clock pauses
 }
 
 // The quick questions in the feedback box (each optional).

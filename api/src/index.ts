@@ -5,9 +5,9 @@ import videos from '../data/questions_videos_2026.json';
 import readings from '../data/questions_readings_2026.json';
 import s3guests from '../data/questions_s3_guests_2026.json'; // Session 3, guest lectures, GSLS interview
 import videoTimes from '../data/video_times_2026.json'; // where in Alan's lecture each answer comes up (seconds)
-import { chatWithClaude, cleanTurns } from './chat';
+import { chatWithClaude, cleanTurns, warmChatCache } from './chat';
 import { allow, everyoneLimited } from './usage';
-import { gradeExam } from './exam';
+import { gradeExam, warmGradeCache } from './exam';
 import { withRetry } from './retry';
 import type { ExamTurnIn } from './exam';
 import type { UsageEnv } from './usage';
@@ -39,11 +39,8 @@ export interface Env extends UsageEnv {
   ELEVENLABS_VOICE_ID?: string; // optional: another voice, e.g. the clone of Prof. Meuer
   ELEVENLABS_SPEED?: string; // no longer used: practice reading uses the same voice as the conversation (ELEVENLABS_CHAT_SPEED)
   ELEVENLABS_MODEL?: string; // optional: voice model; default eleven_multilingual_v2 (livelier), or eleven_flash_v2_5 (cheaper)
-  ELEVENLABS_CHAT_MODEL?: string;
-  SIMLI_API_KEY?: string; // talking avatar (simli.com); with SIMLI_FACE_ID set, the Talk view shows it
-  SIMLI_FACE_ID?: string;
-  SIMLI_SHAPE?: string; // 'square' = always Simli's default square video // optional: another voice model just for the conversation (falls back to the standard one if it fails)
-  // HeyGen talking avatar (LiveAvatar, app.liveavatar.com), to compare with Simli; test link ?avatar=heygen.
+  ELEVENLABS_CHAT_MODEL?: string; // the voice model for everything (eleven_v4_turbo on the live site); falls back to ELEVENLABS_MODEL if it fails
+  // The talking avatar: HeyGen's LiveAvatar (app.liveavatar.com). (Simli was removed on 29 Nov.)
   LIVEAVATAR_API_KEY?: string;
   LIVEAVATAR_AVATAR_ID?: string; // the custom avatar of Prof. Meuer (Custom Avatars in LiveAvatar)
   LIVEAVATAR_SANDBOX?: string; // "true" = free 1-minute test sessions with HeyGen's sample avatar (no credits)
@@ -57,7 +54,7 @@ export interface Env extends UsageEnv {
   // Student feedback from the "What should be better?" box (Cloudflare KV, see wrangler.jsonc).
   // Without it, feedback only shows up in the Worker logs.
   FEEDBACK?: {
-    put: (key: string, value: string, options?: { metadata?: unknown }) => Promise<void>;
+    put: (key: string, value: string, options?: { metadata?: unknown; expirationTtl?: number }) => Promise<void>;
     get: (key: string) => Promise<string | null>;
     list: (options?: { prefix?: string; limit?: number; cursor?: string }) => Promise<{
       keys: { name: string; metadata?: unknown }[];
@@ -66,6 +63,9 @@ export interface Env extends UsageEnv {
     }>;
   };
   ADMIN_CODE?: string; // secret for reading the feedback at /api/feedback/list?admin=...
+  DATA_KEEP_DAYS?: string; // if set: stored feedback, exam summaries, flags, trial forms and usage stats are deleted after this many days
+  MAINTENANCE?: string; // "on" = the site shows "under development" to everyone but the preview cookie (npm run site:pause / site:resume)
+  WARM_CACHE?: string; // "off" = no scheduled cache warm-up (set on the old klu-exam-practice Worker, so only one Worker does it)
 }
 
 const ALL = [
@@ -286,14 +286,32 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
+
+    // Students use one address: https://klu-sustainablelog.pages.dev (pages-proxy/ passes every request
+    // to this Worker, which then sees that hostname). Page visits to a workers.dev address (the old
+    // klu-exam-practice one, or this Worker's own) are sent there, with the same path and link
+    // options, so everyone shares one address (the access code and progress are saved per address).
+    // Only page visits: the API keeps answering, so a page that was already open keeps working.
+    if (url.hostname.endsWith('.workers.dev') && req.method === 'GET' && !path.startsWith('/api/')) {
+      url.hostname = HOME_HOST;
+      return Response.redirect(url.toString(), 302);
+    }
+
+    // Maintenance: "under development" for everyone, except Rustam (preview cookie, set once with
+    // ?preview=<ADMIN_CODE>) and Prof. Meuer's admin links (?admin=<ADMIN_CODE>).
+    if (env.MAINTENANCE?.trim().toLowerCase() === 'on') {
+      const blocked = await maintenance(req, url, env);
+      if (blocked) return blocked;
+    }
+
     const qs = active(env);
 
     if (path === '/api/health') {
       return json({ ok: true, questions: qs.length });
     }
 
-    // GET /slides/S1-28.webp?c=CODE, /alan/01.m4a?c=CODE and /avatar/talking.mp4?c=CODE: slides, lecture audio
-    // and the video loops of Prof. Meuer, all behind the access code.
+    // GET /slides/S1-28.webp?c=CODE, /alan/01.m4a?c=CODE and /avatar/photo.jpg?c=CODE: slides, lecture audio
+    // and Prof. Meuer's photo, all behind the access code.
     // (An <img> or <audio> can't send headers, so the code comes in the URL.)
     if (path.startsWith('/slides/') || path.startsWith('/alan/') || path.startsWith('/avatar/')) {
       const given = (url.searchParams.get('c') ?? '').trim().toLowerCase();
@@ -592,7 +610,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
       const answers = cleanTrial(await req.json().catch(() => null));
       if (!answers) return json({ error: 'nothing answered' }, 400);
       if (!(await allow(env, req, 'trial'))) return limited(req, 'trial');
-      await saveTrial(env.FEEDBACK, answers).catch((err) => console.log('Trial feedback not saved:', String(err)));
+      await saveTrial(env.FEEDBACK, answers, keepFor(env)).catch((err) => console.log('Trial feedback not saved:', String(err)));
       return json({ ok: true });
     }
     if (path === '/api/trial/list') {
@@ -625,7 +643,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
       console.log('Feedback:', JSON.stringify(item));
       if (env.FEEDBACK) {
         const key = `fb:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
-        await env.FEEDBACK.put(key, '', { metadata: item }).catch((err) => console.log('Feedback not saved:', String(err)));
+        await env.FEEDBACK.put(key, '', { metadata: item, expirationTtl: keepFor(env) }).catch((err) => console.log('Feedback not saved:', String(err)));
       }
       return json({ ok: true });
     }
@@ -634,7 +652,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
     // Conversation with the tutor. It only knows the course material (see chat.ts).
     if (path === '/api/chat' && req.method === 'POST') {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'chat is not set up' }, 503);
-      const body = (await req.json().catch(() => null)) as { messages?: unknown; wrapUp?: unknown; stream?: unknown; greeting?: unknown; exam?: unknown; recentSources?: unknown } | null;
+      const body = (await req.json().catch(() => null)) as { messages?: unknown; wrapUp?: unknown; stream?: unknown; greeting?: unknown; exam?: unknown; recentSources?: unknown; focus?: unknown; level?: unknown } | null;
       // The main source of each of his last few replies (newest last), so he knows which lecture
       // he has been on and moves to another one in time.
       const recentSources = (Array.isArray(body?.recentSources) ? body!.recentSources : [])
@@ -643,15 +661,19 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
       const turns = cleanTurns(body?.messages);
       if (!turns) return json({ error: 'need messages ending with a user message' }, 400);
       const wrapUp = body?.wrapUp === true;
-      const greeting = typeof body?.greeting === 'string' ? body.greeting.slice(0, 300) : undefined;
+      const greeting = typeof body?.greeting === 'string' ? body.greeting.slice(0, 800) : undefined;
+      // Practising one module (its session number): every topic comes from it.
+      const level = body?.level === 'easy' || body?.level === 'medium' || body?.level === 'hard' ? body.level : undefined;
+      const focus = Number.isInteger(body?.focus) && (body!.focus as number) > 0 && (body!.focus as number) < 1000 ? (body!.focus as number) : undefined;
       // The timed oral exam: minutes left, and whether time is up.
-      const examIn = body?.exam as { minutesLeft?: unknown; totalMinutes?: unknown; ending?: unknown } | undefined;
+      const examIn = body?.exam as { minutesLeft?: unknown; totalMinutes?: unknown; ending?: unknown; intro?: unknown } | undefined;
       const exam =
         examIn && typeof examIn === 'object' && Number.isFinite(Number(examIn.minutesLeft))
           ? {
               minutesLeft: Math.min(60, Math.max(0, Number(examIn.minutesLeft))),
               totalMinutes: Math.min(60, Math.max(1, Number(examIn.totalMinutes) || 15)),
               ending: examIn.ending === true,
+              intro: examIn.intro === 'feeling' || examIn.intro === 'questions' ? (examIn.intro as 'feeling' | 'questions') : undefined,
             }
           : undefined;
       if (!(await allow(env, req, 'chat'))) return limited(req, 'chat');
@@ -664,7 +686,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
         const line = (obj: unknown) => writer.write(encoder.encode(JSON.stringify(obj) + '\n'));
         const work = (async () => {
           try {
-            const result = await chatWithClaude(turns, qs, env, wrapUp, (text) => void line({ type: 'first', text }), { greeting, exam, recentSources });
+            const result = await chatWithClaude(turns, qs, env, wrapUp, (text) => void line({ type: 'first', text }), { greeting, exam, recentSources, focus, level });
             await line({ type: 'done', ...result });
           } catch (err) {
             console.log('Chat failed:', String(err));
@@ -679,7 +701,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
         });
       }
       try {
-        return json(await chatWithClaude(turns, qs, env, wrapUp, undefined, { greeting, exam, recentSources }));
+        return json(await chatWithClaude(turns, qs, env, wrapUp, undefined, { greeting, exam, recentSources, focus, level }));
       } catch (err) {
         console.log('Chat failed:', String(err));
         // A short reason helps when someone sends a screenshot of the error.
@@ -730,7 +752,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
         previous?: string; // the sentence before / after, so a reply split in two still sounds like one
         next?: string;
         pcm?: boolean; // for the talking avatar: raw 16-bit mono audio instead of mp3
-        rate?: number; // with pcm: 16000 (Simli, default) or 24000 (HeyGen)
+        rate?: number; // with pcm: 24000 for HeyGen (16000 by default)
       } | null;
       const rate = body?.rate === 24000 ? 24000 : 16000;
       const text = sayable(speakable(body?.text?.trim() ?? ''));
@@ -859,7 +881,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
         console.log('Exam (no storage):', JSON.stringify(meta));
         return json({ ok: true, counted: false });
       }
-      await env.FEEDBACK.put(`exam:${stats.at}:${crypto.randomUUID().slice(0, 8)}`, JSON.stringify(stats), { metadata: meta });
+      await env.FEEDBACK.put(`exam:${stats.at}:${crypto.randomUUID().slice(0, 8)}`, JSON.stringify(stats), { metadata: meta, expirationTtl: keepFor(env) });
       return json({ ok: true, counted: true });
     }
 
@@ -893,7 +915,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
         console.log('Session (no storage):', JSON.stringify(meta));
         return json({ ok: true, stored: false });
       }
-      await env.FEEDBACK.put(`sess:${meta.at}:${crypto.randomUUID().slice(0, 8)}`, '1', { metadata: meta });
+      await env.FEEDBACK.put(`sess:${meta.at}:${crypto.randomUUID().slice(0, 8)}`, '1', { metadata: meta, expirationTtl: keepFor(env) });
       return json({ ok: true, stored: true });
     }
 
@@ -919,70 +941,137 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
       }
       await env.FEEDBACK.put(`flag:${flag.at}:${crypto.randomUUID().slice(0, 8)}`, JSON.stringify(flag), {
         metadata: { at: flag.at },
+        expirationTtl: keepFor(env),
       });
       return json({ ok: true, stored: true });
     }
 
-    // GET /api/avatar: is the talking avatar (Simli) set up? POST /api/avatar: a session token for it.
-    // The Simli key stays here; the browser only gets a short-lived token for one session.
+    // GET /api/avatar: is the video (HeyGen) set up?
     if (path === '/api/avatar' && req.method === 'GET') {
-      return json({ enabled: !!(env.SIMLI_API_KEY && env.SIMLI_FACE_ID), heygen: heygenReady(env) });
+      return json({ enabled: heygenReady(env), heygen: heygenReady(env) });
     }
     // HeyGen (LiveAvatar, LITE mode): we bring the voice, HeyGen makes the video. The key stays here;
     // the browser gets the LiveKit room (his video and voice) and the WebSocket (where it sends his
     // voice) for this one session.
+    // What happened in the browser while the HeyGen call started (or failed), for `wrangler tail`.
+    // Only timings and step names; nothing the student said.
+    if (path === '/api/avatar/log' && req.method === 'POST') {
+      const b = (await req.json().catch(() => ({}))) as { outcome?: unknown; reason?: unknown; steps?: unknown; browser?: unknown };
+      const clean = (v: unknown, n: number) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, n);
+      const steps = Array.isArray(b.steps) ? b.steps.slice(0, 40).map((s) => clean(s, 120)) : [];
+      console.log(`HeyGen client ${clean(b.outcome, 20)}: ${clean(b.reason, 200)} | ${clean(b.browser, 60)} | ${steps.join(' · ')}`);
+      return json({ ok: true });
+    }
     if (path === '/api/avatar/stop' && req.method === 'POST') {
       const body = (await req.json().catch(() => ({}))) as { session_id?: string };
       if (!env.LIVEAVATAR_API_KEY || !/^[0-9a-f-]{36}$/i.test(body.session_id ?? '')) return json({ ok: false });
       const res = await fetch('https://api.liveavatar.com/v1/sessions/stop', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': env.LIVEAVATAR_API_KEY },
+        headers: { 'content-type': 'application/json', 'x-api-key': env.LIVEAVATAR_API_KEY.trim() },
         body: JSON.stringify({ session_id: body.session_id, reason: 'USER_CLOSED' }),
       });
       if (!res.ok) console.log('HeyGen stop failed', res.status, (await res.text()).slice(0, 200));
       return json({ ok: res.ok });
     }
     if (path === '/api/avatar' && req.method === 'POST') {
-      const asked = (await req.json().catch(() => ({}))) as { shape?: string; provider?: string };
+      const asked = (await req.json().catch(() => ({}))) as { provider?: string; quality?: string; encoding?: string; maxSeconds?: number };
       if (asked.provider === 'heygen') {
         if (!heygenReady(env)) return json({ error: 'HeyGen is not set up' }, 503);
         if (!(await allow(env, req, 'avatar'))) return limited(req, 'avatar');
-        return startHeygen(env);
+        return startHeygen(env, asked.quality, asked.encoding, asked.maxSeconds);
       }
-      if (!env.SIMLI_API_KEY || !env.SIMLI_FACE_ID) return json({ error: 'avatar is not set up' }, 503);
-      if (!(await allow(env, req, 'avatar'))) return limited(req, 'avatar');
-      // The video's shape follows the screen: wide on a laptop, tall on a phone, so he fills the
-      // call window. SIMLI_SHAPE=square turns this off (Simli's default 768 x 768).
-      const size =
-        env.SIMLI_SHAPE === 'square' || asked.shape === 'square'
-          ? {}
-          : asked.shape === 'tall'
-            ? { streaming_width: 720, streaming_height: 1280 }
-            : asked.shape === 'wide'
-              ? { streaming_width: 1280, streaming_height: 720 }
-              : {};
-      const res = await fetch('https://api.simli.ai/compose/token', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-simli-api-key': env.SIMLI_API_KEY },
-        body: JSON.stringify({
-          faceId: env.SIMLI_FACE_ID,
-          handleSilence: true,
-          maxSessionLength: 2400, // 40 minutes: enough for the 30-minute oral exam
-          maxIdleTime: 120, // closes after 2 quiet minutes, so a forgotten tab doesn't cost money
-          ...size,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { session_token?: string; detail?: unknown };
-      if (!res.ok || !data.session_token) {
-        console.log('Simli token failed', res.status, JSON.stringify(data).slice(0, 300));
-        return json({ error: 'avatar failed' }, 502);
-      }
-      return json({ token: data.session_token });
+      return json({ error: 'unknown video provider' }, 400);
     }
 
-    return json({ error: 'not found' }, 404);
+    if (path.startsWith('/api/')) return json({ error: 'not found' }, 404);
+    // Everything else (the page itself, the logo...) comes from the built site. The Worker runs
+    // first for these so that maintenance mode can hold them back.
+    return env.ASSETS ? env.ASSETS.fetch(req) : new Response('not found', { status: 404 });
+  },
+
+  // Every 30 minutes in class hours (triggers in wrangler.jsonc): keep the course text in Claude's
+  // cache for the conversation and the exam grading, so a whole class can start at the same moment
+  // (on a cold cache, 15 students at once hit the 500k tokens/min limit). About $0.002 a run, about
+  // $2 a month. Log line: "Cache warm-up: chat read 90953, written 0 · grade ...".
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (!env.ANTHROPIC_API_KEY || env.WARM_CACHE === 'off' || env.MAINTENANCE?.trim().toLowerCase() === 'on') return;
+    const qs = active(env);
+    ctx.waitUntil(
+      Promise.all([warmChatCache(qs, env).catch((e) => `error ${e}`), warmGradeCache(qs, env).catch((e) => `error ${e}`)]).then(([chat, grade]) =>
+        console.log(`Cache warm-up: chat ${chat} · grade ${grade}`),
+      ),
+    );
   },
 } satisfies ExportedHandler<Env>;
+
+// How long stored feedback, exam summaries, flagged answers, trial forms and usage stats are kept:
+// KV deletes them by itself after DATA_KEEP_DAYS days. Off until it's set (KLU decides the number):
+//   cd api && printf 180 | npx wrangler secret put DATA_KEEP_DAYS
+// It applies to records saved from then on, not to older ones.
+function keepFor(env: Env): number | undefined {
+  const days = Number(env.DATA_KEEP_DAYS);
+  return Number.isFinite(days) && days >= 1 ? Math.round(Math.min(days, 3650) * 86_400) : undefined;
+}
+
+// ---- Maintenance mode ----
+const PREVIEW_COOKIE = 'klu_preview';
+async function previewToken(env: Env): Promise<string> {
+  const data = new TextEncoder().encode(`preview:${env.ADMIN_CODE ?? ''}`);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+
+// null = let the request through; otherwise the "under development" answer.
+async function maintenance(req: Request, url: URL, env: Env): Promise<Response | null> {
+  const admin = env.ADMIN_CODE?.trim();
+  if (admin && url.searchParams.get('admin') === admin) return null; // Prof. Meuer's overview pages
+  const token = admin ? await previewToken(env) : '';
+  if (admin && url.searchParams.get('preview') === admin) {
+    // Open the site once with ?preview=<ADMIN_CODE>: a cookie lets this browser in for 30 days.
+    url.searchParams.delete('preview');
+    return new Response(null, {
+      status: 302,
+      headers: {
+        location: url.pathname + url.search,
+        'set-cookie': `${PREVIEW_COOKIE}=${token}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`,
+      },
+    });
+  }
+  const cookie = req.headers.get('cookie') ?? '';
+  if (admin && cookie.split(/;\s*/).includes(`${PREVIEW_COOKIE}=${token}`)) return null;
+  if (url.pathname.startsWith('/api/')) return json({ error: 'maintenance' }, 503);
+  if (url.pathname.startsWith('/assets/') || url.pathname === '/klu-logo.png') return null; // harmless files for the page below
+  return new Response(MAINTENANCE_PAGE, {
+    status: 503,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '3600' },
+  });
+}
+
+const MAINTENANCE_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sustainable Logistics · Exam practice</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f6f1; color: #2a2a2b;
+         font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 440px; padding: 32px 28px; margin: 24px; background: #e6f0e1; border-radius: 24px; text-align: center; }
+  .logo { display: inline-block; padding: 10px 16px; margin-bottom: 18px; background: #5c1532; border-radius: 14px; }
+  .logo img { display: block; width: 130px; height: auto; }
+  h1 { margin: 0 0 8px; font-size: 1.35rem; color: #6a1f3d; }
+  p { margin: 0; color: #4a4a4c; }
+</style>
+</head>
+<body>
+<main>
+  <span class="logo"><img src="/klu-logo.png" alt="Kühne Logistics University"></span>
+  <h1>Under development</h1>
+  <p>The exam practice for Sustainable Logistics is being prepared. Please check back later.</p>
+</main>
+</body>
+</html>`;
 
 // ---- HeyGen (LiveAvatar) ----
 // Sandbox: HeyGen's free test avatar "Wayne", sessions end after about a minute, no credits used.
@@ -992,37 +1081,63 @@ function heygenReady(env: Env): boolean {
   return !!env.LIVEAVATAR_API_KEY && (env.LIVEAVATAR_SANDBOX === 'true' || !!env.LIVEAVATAR_AVATAR_ID);
 }
 
-async function startHeygen(env: Env): Promise<Response> {
+// quality / encoding: from the test link (?hgq=very_high, ?hgenc=VP8) to compare, else the secret
+// LIVEAVATAR_QUALITY, else "high" and H264.
+const HOME_HOST = 'klu-sustainablelog.pages.dev';
+
+// maxSeconds (test link ?hgmax=150): a shorter session than the plan's limit, to test the hand-over.
+async function startHeygen(env: Env, askedQuality?: string, askedEncoding?: string, maxSeconds?: number): Promise<Response> {
   const sandbox = env.LIVEAVATAR_SANDBOX === 'true';
-  const quality = ['very_high', 'high', 'medium', 'low'].includes(env.LIVEAVATAR_QUALITY ?? '') ? env.LIVEAVATAR_QUALITY : 'high';
+  const qualities = ['very_high', 'high', 'medium', 'low'];
+  const quality = qualities.includes(askedQuality ?? '')
+    ? askedQuality
+    : qualities.includes(env.LIVEAVATAR_QUALITY ?? '')
+      ? env.LIVEAVATAR_QUALITY
+      : 'high';
+  const encoding = askedEncoding === 'VP8' ? 'VP8' : 'H264';
   // 1. A session token (needs our key) ...
+  const t0 = Date.now(); // (in a Worker the clock moves on during network calls, which is what we time)
   const tokenRes = await fetch('https://api.liveavatar.com/v1/sessions/token', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-api-key': env.LIVEAVATAR_API_KEY! },
+    headers: { 'content-type': 'application/json', accept: 'application/json', 'x-api-key': env.LIVEAVATAR_API_KEY!.trim() },
     body: JSON.stringify({
       mode: 'LITE',
-      avatar_id: sandbox ? HEYGEN_SANDBOX_AVATAR : env.LIVEAVATAR_AVATAR_ID,
+      avatar_id: sandbox ? HEYGEN_SANDBOX_AVATAR : env.LIVEAVATAR_AVATAR_ID?.trim(),
       is_sandbox: sandbox,
-      video_settings: { quality, encoding: 'H264' },
+      video_settings: { quality, encoding },
+      ...(typeof maxSeconds === 'number' && maxSeconds >= 60 && maxSeconds <= 3600 ? { max_session_duration: Math.round(maxSeconds) } : {}),
     }),
   });
   const token = (await tokenRes.json().catch(() => ({}))) as { data?: { session_token?: string }; message?: string };
   if (!tokenRes.ok || !token.data?.session_token) {
     console.log('HeyGen token failed', tokenRes.status, JSON.stringify(token).slice(0, 300));
+    // 1080p (very_high) needs HeyGen's Business plan: then fall back to 720p instead of no video.
+    if (quality === 'very_high' && tokenRes.status === 403) return startHeygen(env, 'high', askedEncoding, maxSeconds);
     return json({ error: 'avatar failed' }, 502);
   }
   // 2. ... then start it: HeyGen opens the LiveKit room and the WebSocket.
+  const t1 = Date.now();
   const startRes = await fetch('https://api.liveavatar.com/v1/sessions/start', {
     method: 'POST',
     headers: { accept: 'application/json', authorization: `Bearer ${token.data.session_token}` },
   });
   const started = (await startRes.json().catch(() => ({}))) as {
-    data?: { session_id?: string; livekit_url?: string; livekit_client_token?: string; ws_url?: string };
+    data?: { session_id?: string; livekit_url?: string; livekit_client_token?: string; ws_url?: string; max_session_duration?: number };
   };
   const d = started.data;
   if (!startRes.ok || !d?.livekit_url || !d.livekit_client_token || !d.ws_url) {
     console.log('HeyGen start failed', startRes.status, JSON.stringify(started).slice(0, 300));
     return json({ error: 'avatar failed' }, 502);
   }
-  return json({ session_id: d.session_id, livekit_url: d.livekit_url, livekit_client_token: d.livekit_client_token, ws_url: d.ws_url });
+  console.log(
+    `HeyGen session started: quality ${quality}, ${encoding}; token ${t1 - t0} ms, start ${Date.now() - t1} ms; ends after ${d.max_session_duration ?? '?'} s`,
+  );
+  // max_session_duration: when HeyGen will end this session (seconds); the page starts the next one in time.
+  return json({
+    session_id: d.session_id,
+    livekit_url: d.livekit_url,
+    livekit_client_token: d.livekit_client_token,
+    ws_url: d.ws_url,
+    max_session_duration: d.max_session_duration,
+  });
 }

@@ -1,0 +1,12 @@
+# The students' address: https://klu-sustainablelog.pages.dev
+# A workers.dev address always contains the account name (rustam-klu), a pages.dev one doesn't.
+# This tiny Cloudflare Pages site passes every request to the real app, the Worker
+# "klu-sustainablelog" (api/), through a service binding. Nothing else lives here.
+# Deploy (only needed if this folder changes): cd pages-proxy && npx wrangler pages deploy --branch main
+name = "klu-sustainablelog"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-09-01"
+
+[[services]]
+binding = "APP"
+service = "klu-sustainablelog"

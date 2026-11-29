@@ -114,7 +114,7 @@ function Text({ label, value, onChange }: { label: string; value?: string; onCha
 
 export function TrialForm() {
   const [a, setA] = useState<Answers>({ scales: {}, choices: {}, texts: {} })
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'limit'>('idle')
 
   const scale = (key: string) => (n?: number) =>
     setA((p) => {
@@ -132,10 +132,12 @@ export function TrialForm() {
     })
   const text = (key: string) => (t: string) => setA((p) => ({ ...p, texts: { ...p.texts, [key]: t } }))
 
-  if (state === 'sent') {
+  if (state === 'sent' || state === 'limit') {
     return (
       <p className="feedback-thanks" role="status">
-        Thank you! Your feedback went to Prof. Meuer’s team, anonymously.
+        {state === 'sent'
+          ? 'Thank you! Your feedback went to Prof. Meuer’s team, anonymously.'
+          : 'Thank you! We already have three feedback forms from this device today, so this one wasn’t sent. Your earlier ones arrived.'}
       </p>
     )
   }
@@ -153,7 +155,7 @@ export function TrialForm() {
           headers: { 'content-type': 'application/json', ...accessHeaders() },
           body: JSON.stringify(a),
         })
-          .then((r) => setState(r.ok ? 'sent' : 'failed'))
+          .then((r) => setState(r.ok ? 'sent' : r.status === 429 ? 'limit' : 'failed'))
           .catch(() => setState('failed'))
       }}
     >

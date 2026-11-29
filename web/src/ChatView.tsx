@@ -9,7 +9,7 @@ import { MicHelpBox } from './MicButton'
 import { saveTalkAnswer } from './progress'
 import { ArrowIcon, LectureClip, MicIcon, Slides, SpeakerIcon, StopIcon } from './QuestionView'
 import { Avatar } from './Avatar'
-import { avatarEnabled, onAvatarChange, readyToGreet } from './talkingAvatar'
+import { avatarEnabled, avatarFailNote, onAvatarChange, readyToGreet } from './talkingAvatar'
 import { Tutor } from './Tutor'
 import { clock, useRecorder } from './useRecorder'
 import { soundsLikeEcho, useLiveMic, wantsHimToGoOn, wantsRepeat } from './liveMic'
@@ -88,26 +88,70 @@ export type TalkMode = 'type' | 'talk' | 'video'
 // makes a shorter one, for trying it out.
 const EXAM_MINUTES =
   (typeof location !== 'undefined' && Number(new URLSearchParams(location.search).get('examMinutes'))) || 15
-// The welcome as a recorded HeyGen video (playIntro): off. Tried 25 Nov, but switching from the
-// HeyGen face to the Simli face looked odd. Back on only if the live avatar is HeyGen too.
+// The welcome as a recorded HeyGen video (playIntro): off. Tried 25 Nov, when the live video was
+// still Simli (switching faces looked odd); could come back now that the live video is HeyGen too.
 const EXAM_INTRO_VIDEO = false
 
-// Prof. Meuer (24 Nov): say how it works and ask how they feel and if they have questions, before
-// the first question. The clock starts when the student answers this (or after 25 s of silence).
-const EXAM_GREETING = `Welcome to your practice oral exam in Sustainable Logistics. It takes about ${EXAM_MINUTES} minutes. I’ll ask you questions about the lecture material, with some follow-up questions, and you just answer out loud, like in the real exam. If you feel you can’t answer a topic, just tell me and we’ll move on. And if you start to feel unwell at any point, tell me and we’ll stop. Before we start: how are you feeling today, and do you have any questions?`
+// Prof. Meuer (24 + 27 Nov): say how it works, then ask how they feel and WAIT for the answer (asked
+// again if nothing comes, "for regulatory reasons"), then "any questions?" (his next reply), then
+// the first question. The clock starts with the answer to "any questions?".
+const examGreeting = (typed: boolean) =>
+  `Welcome to your practice oral exam in Sustainable Logistics. It takes about ${EXAM_MINUTES} minutes. I’ll ask you questions about the lecture material, with some follow-up questions, and you just answer ${typed ? 'in writing' : 'out loud'}, like in the real exam. If you feel you can’t answer a topic, just tell me and we’ll move on. And if you start to feel unwell at any point, tell me and we’ll stop. Before we start: how are you feeling today?`
+const EXAM_FEELING_AGAIN = 'Sorry, I didn’t catch that. How are you feeling today? I have to ask this before every exam, for regulatory reasons.'
+
+// "Can you repeat that?": he says the question again, without his reaction to the last answer
+// ("Good, okay..."), after a short natural lead-in, with at most a word or two changed. Done here,
+// not by the AI, so the question itself stays the same (fair in the exam) and it's instant.
+const REPEAT_LEADS = [
+  'Sure, let me say that again.',
+  'Of course. Once more:',
+  'No problem, here it is again.',
+  'Sure. So, my question was:',
+  'Okay, let me repeat that.',
+]
+let lastLead = -1
+const REACTION = /^(good|great|nice|right|okay|ok|alright|all right|yes|yeah|no|exactly|correct|spot on|fair enough|fair|not quite|thanks|thank you|sure|well|perfect|interesting|hmm|so)\b[\s,.!:;–-]*/i
+function repeatLine(text: string, withLead = true): string {
+  const sentences = text.replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]+["”’)]*|[^.!?]+$/g)?.map((x) => x.trim()) ?? [text]
+  let end = sentences.length - 1
+  while (end > 0 && !sentences[end].includes('?')) end--
+  // The question, plus up to two sentences of set-up before it ("Imagine you're advising..."),
+  // stopping at his reaction to the previous answer.
+  let start = end
+  while (start > 0 && end - start < 2 && !REACTION.test(sentences[start - 1]) && !/\b(that'?s|you'?re) (right|correct|it)\b/i.test(sentences[start - 1])) start--
+  let question = sentences.slice(start, end + 1).join(' ')
+  const trimmed = question.replace(REACTION, '')
+  if (trimmed.length > 15) question = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+  // A word or two different, so it doesn't sound like a recording.
+  if (!withLead) return question
+  question = question
+    .replace(/\bCan you\b/, 'Could you')
+    .replace(/\bWhat do you think\b/, 'What would you say')
+  let i = Math.floor(Math.random() * REPEAT_LEADS.length)
+  if (i === lastLead) i = (i + 1) % REPEAT_LEADS.length
+  lastLead = i
+  return `${REPEAT_LEADS[i]} ${question}`
+}
 
 export function ChatView({
   readAloud,
   seed,
   mode,
   exam = false,
+  topic,
+  level,
+  onHome,
 }: {
   readAloud: boolean
   seed?: ChatSeed
   mode?: TalkMode
-  exam?: boolean // the 30-minute oral exam
+  exam?: boolean // the oral exam (in Video, Talk or Type, picked on the home screen)
+  topic?: { session: number; label: string } // practise one module: he quizzes only on it
+  level?: 'easy' | 'medium' | 'hard' // practise at this level (none = mixed, he adapts)
+  onHome: () => void // back to the start screen (the end card's "Main menu")
 }) {
-  const [view, setView] = useState<'call' | 'chat'>(mode === 'type' && !exam ? 'chat' : 'call')
+  const [view, setView] = useState<'call' | 'chat'>(mode === 'type' ? 'chat' : 'call')
+  const EXAM_GREETING = examGreeting(mode === 'type')
   const [handsFree, setHandsFree] = useState(() => exam || remembered('alwaysListening', true))
   // The exam: running -> closing (time is up, he says goodbye) -> done (the summary).
   const [examPhase, setExamPhase] = useState<'running' | 'closing' | 'done' | 'off'>(exam ? 'running' : 'off')
@@ -121,7 +165,7 @@ export function ChatView({
   // Three ways to practise, as tabs: Type, Talk (voice, his photo) and Video (the talking avatar).
   // Video only shows up when the avatar is set up on the server.
   const [withVideo, setWithVideo] = useState(() => {
-    if (exam) return true // the exam is a video call when the avatar is set up, otherwise voice
+    if (exam) return mode === undefined || mode === 'video' // video exam when the avatar is set up, otherwise voice
     if (mode) return mode === 'video'
     if (typeof location !== 'undefined' && /[?&]mode=video\b/.test(location.search)) return true
     return remembered('talkVideo', false)
@@ -131,7 +175,10 @@ export function ChatView({
     void avatarEnabled().then(setVideoAvailable)
   }, [])
   const videoOn = withVideo && videoAvailable
-  const inVideo = view === 'call' && videoOn && examPhase !== 'done'
+  // The end card: after "Wrap up" (his recap) or after a goodbye (the conversation is over). While
+  // it's open the mic is off and the video call is let go (HeyGen stops billing after 30 s).
+  const [endCard, setEndCard] = useState<null | 'wrap' | 'bye'>(null)
+  const inVideo = view === 'call' && videoOn && examPhase !== 'done' && !endCard
   // Once the video call has been opened it stays mounted (hidden) for the rest of the conversation.
   const [videoUsed, setVideoUsed] = useState(false)
   useEffect(() => {
@@ -140,7 +187,7 @@ export function ChatView({
   const [transcribing, setTranscribing] = useState(false)
   const [partial, setPartial] = useState<string | null>(null) // his first sentence, while the rest is written // always-on mic: turning speech into text
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    seed ? [] : exam ? [{ role: 'assistant', local: true, text: EXAM_GREETING }] : [greeting()],
+    seed || topic ? [] : exam ? [{ role: 'assistant', local: true, text: EXAM_GREETING }] : [greeting()],
   )
   const [starterList, setStarterList] = useState(pickStarters)
   const [draft, setDraft] = useState('')
@@ -152,8 +199,17 @@ export function ChatView({
   }
   const [error, setError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  // "The video couldn't connect, so we'll carry on with voice": its own line (his next words
+  // would clear the normal note at once), shown at the top of the Talk view for 20 s.
+  const [videoNote, setVideoNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!videoNote) return
+    const t = window.setTimeout(() => setVideoNote(null), 20_000)
+    return () => window.clearTimeout(t)
+  }, [videoNote])
   const [speaking, setSpeaking] = useState(false)
   const [score, setScore] = useState({ answered: 0, right: 0 }) // his questions in this talk
+  const talkLog = useRef<TalkAnswerRecord[]>([]) // each answered question, for the breakdown
   const [slideOpen, setSlideOpen] = useState(false) // Talk view: the slide shows only when asked for
   const messagesRef = useRef(messages)
   messagesRef.current = messages
@@ -164,10 +220,18 @@ export function ChatView({
   }, [inVideo, view])
   useEffect(() => {
     let wasStarting = false
+    let first = true // onAvatarChange tells the current state right away: not a change
     const off = onAvatarChange((state) => {
       if (state === 'failed' && wasStarting) stats.current.count('videoFallback')
-      wasStarting = state === 'starting'
+      wasStarting = state === 'starting' || state === 'reconnecting'
+      // The video couldn't start or reconnect: carry on in Talk (his photo and voice), with one
+      // line saying so. The exam goes on as it was; outside the exam, the Video tab tries again.
+      if (state === 'failed' && !first && now.current.wantsVideo) {
+        setWithVideo(false)
+        setVideoNote(avatarFailNote())
+      }
     })
+    first = false
     const leave = () => stats.current.send()
     window.addEventListener('pagehide', leave)
     return () => {
@@ -264,12 +328,13 @@ export function ChatView({
     }
     const lastQuestion = [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && !m.local)?.text
     if (lastQuestion && !busyRef.current && wantsRepeat(text)) {
-      // "Please repeat": replay his exact words (not sent to the AI, so it can't reword them).
+      // "Please repeat": his question again, nearly word for word (not sent to the AI).
       stopSpeaking()
       stats.current.count('repeats')
-      setMessages((m) => [...m, { role: 'user', local: true, text }, { role: 'assistant', local: true, text: lastQuestion }])
+      const again = repeatLine(lastQuestion)
+      setMessages((m) => [...m, { role: 'user', local: true, text }, { role: 'assistant', local: true, text: again }])
       liveRef.current.mute(false)
-      if (await say(lastQuestion)) yourTurn()
+      if (await say(again)) yourTurn()
       return
     }
     stopSpeaking()
@@ -330,12 +395,42 @@ export function ChatView({
     setNote('The sound didn’t start. Tap “Listen” to hear it.')
   }
 
-  async function ask(history: ChatMessage[], speakIt: boolean, wrapUp = false) {
+  function closeConversation(kind: 'wrap' | 'bye') {
+    rec.cancel()
+    live.stop()
+    setEndCard(kind)
+  }
+
+  // Back from the end card: the mic as before (hands-free / video), the video reconnects if needed.
+  function reopenConversation() {
+    setEndCard(null)
+    if ((now.current.handsFree || now.current.wantsVideo) && now.current.view === 'call') live.start()
+  }
+
+  function newChat() {
+    stopSpeaking()
+    rec.cancel()
+    live.drop()
+    setMessages([greeting()])
+    setStarterList(pickStarters())
+    setScore({ answered: 0, right: 0 })
+    talkLog.current = []
+    setEndCard(null)
+    setError(null)
+    setNote(null)
+  }
+
+  async function ask(history: ChatMessage[], speakIt: boolean, wrapUp = false, intro?: 'feeling' | 'questions') {
     const examNow = now.current.examPhase === 'running' && !wrapUp
     const ending = examNow && timeUp.current
     if (ending) setExamPhase('closing')
     const examInfo = examNow
-      ? { minutesLeft: Math.max(0, (examEndsAt.current - Date.now()) / 60000), totalMinutes: EXAM_MINUTES, ending }
+      ? {
+          minutesLeft: examEndsAt.current ? Math.max(0, (examEndsAt.current - Date.now()) / 60000) : EXAM_MINUTES,
+          totalMinutes: EXAM_MINUTES,
+          ending,
+          intro,
+        }
       : undefined
     setBusy(true)
     setError(null)
@@ -366,6 +461,8 @@ export function ChatView({
           .filter((m) => m.role === 'assistant' && !m.local)
           .slice(-4)
           .map((m) => m.sources?.[0] ?? ''),
+        topic?.session,
+        level,
       )
       rest.finish(res.rest ?? '')
       hisWords.current = res.reply
@@ -380,6 +477,13 @@ export function ChatView({
       if (res.check) {
         // He had asked a question and the student answered: keep the score.
         saveTalkAnswer(res.check)
+        if (!examNow) {
+          // For the breakdown after "Wrap up": his question, what the student said, how it went.
+          const lastUser = history.map((m) => m.role === 'user' && !m.meta).lastIndexOf(true)
+          const asked = history.slice(0, Math.max(0, lastUser)).reverse().find((m) => m.role === 'assistant' && !m.local)
+          if (lastUser >= 0 && asked)
+            talkLog.current.push({ question: repeatLine(asked.text, false), answer: history[lastUser].text, result: res.check.result })
+        }
         const right = res.check.result === 'right' ? 1 : 0
         setScore((s) => ({ answered: s.answered + 1, right: s.right + right }))
       }
@@ -406,7 +510,18 @@ export function ChatView({
         void send('I’d like to end the exam here.', true, false, true)
         return
       }
-      if (speakIt && (await (voice.current ?? say(res.reply)))) yourTurn()
+      const spoke = speakIt ? await (voice.current ?? say(res.reply)) : false
+      if (!mounted.current) return
+      // A goodbye ends the conversation by itself (no Stop needed); after a wrap-up the student
+      // sees their answers. Both show the end card once he has finished speaking.
+      if (res.chatOver || (wrapUp && talkLog.current.length)) {
+        closeConversation(res.chatOver ? 'bye' : 'wrap')
+        return
+      }
+      if (examNow && res.examPaused) pauseExam()
+      if (spoke) yourTurn()
+      // He asked "any questions before we start?": if nothing comes, the exam starts anyway.
+      if (examStage.current === 'questions') armIntroTimer(() => void send('No questions, I’m ready.', true, false, true))
     } catch (err) {
       rest.finish('')
       if (voice.current) stopSpeaking()
@@ -456,20 +571,61 @@ export function ChatView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showAvatar])
 
-  // The exam starts (clock running) once the student has answered the welcome.
-  const examIntro = useRef(false)
+  // Before the exam: 'feeling' = waiting for "how are you feeling?", 'questions' = waiting for "any
+  // questions?". The clock starts with the answer to the second. Silence: asked again, then on.
+  const examStage = useRef<'feeling' | 'questions' | null>(null)
+  const introTimer = useRef(0)
+  const INTRO_WAIT_MS = mode === 'type' ? 60000 : 20000
   function startExamClock() {
-    examIntro.current = false
     examRecord.current.startedAt = Date.now()
     examEndsAt.current = Date.now() + EXAM_MINUTES * 60000
   }
+  // If the student says nothing for a while before the exam starts.
+  function armIntroTimer(action: () => void) {
+    window.clearTimeout(introTimer.current)
+    introTimer.current = window.setTimeout(function check() {
+      if (!mounted.current || examStage.current === null) return
+      if (busyRef.current || speakingRef.current || live.state === 'hearing') {
+        introTimer.current = window.setTimeout(check, 3000)
+        return
+      }
+      action()
+    }, INTRO_WAIT_MS)
+  }
+  // A toilet break: the clock stops until the student is back.
+  const pausedAt = useRef<number | null>(null)
+  const [examPaused, setExamPaused] = useState(false)
+  function pauseExam() {
+    if (pausedAt.current !== null || !examEndsAt.current) return
+    pausedAt.current = Date.now()
+    setExamPaused(true)
+  }
+  function resumeExam() {
+    if (pausedAt.current === null) return
+    examEndsAt.current += Date.now() - pausedAt.current
+    pausedAt.current = null
+    setExamPaused(false)
+  }
 
   async function send(text: string, byVoice = false, wrapUp = false, meta = false) {
-    const said = text.trim()
+    let said = text.trim()
     if (!said || busyRef.current) return
     stopSpeaking()
-    const intro = examIntro.current // the answer to "how are you, any questions?": not an exam answer
-    if (intro) startExamClock()
+    window.clearTimeout(introTimer.current)
+    // Back from a break: the clock runs again, and he asks his question again.
+    if (pausedAt.current !== null && !meta) {
+      resumeExam()
+      said = `(Back from the break.) ${said}`
+      meta = true
+    }
+    // The answers before the exam ("how are you?", "any questions?") are not exam answers.
+    const stage = examStage.current
+    const intro = stage !== null
+    if (stage === 'feeling') examStage.current = 'questions'
+    if (stage === 'questions') {
+      examStage.current = null
+      startExamClock()
+    }
     if (now.current.examPhase === 'running' && !meta && !intro) {
       const turns = examRecord.current.turns
       const asked = [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && !m.local)?.text
@@ -486,7 +642,7 @@ export function ChatView({
     messagesRef.current = next
     setMessages(next)
     setDraft('')
-    await ask(next, now.current.view === 'call' || now.current.readAloud || byVoice, wrapUp)
+    await ask(next, now.current.view === 'call' || now.current.readAloud || byVoice, wrapUp, stage ?? undefined)
   }
 
   // On arrival: either talk through the question the student brought, or say hello.
@@ -498,25 +654,40 @@ export function ChatView({
         void send(seedText(seed))
       }
     } else if (exam) {
-      // The oral exam: he welcomes the student and asks how they feel; their answer starts the exam.
-      // If they say nothing for 25 s, he starts anyway.
-      examIntro.current = true
+      // The oral exam: he welcomes the student and asks how they feel, and waits. Nothing after a
+      // while: he asks again ("for regulatory reasons"); still nothing: he goes on to "any questions?".
+      examStage.current = 'feeling'
+      const speakIt = now.current.view === 'call' || now.current.readAloud
       void playIntro()
         .then((played) =>
           played || !mounted.current
             ? played
-            : (now.current.wantsVideo ? readyToGreet(9000) : Promise.resolve()).then(() =>
-                mounted.current ? say(EXAM_GREETING) : false,
-              ),
+            : !speakIt
+              ? true
+              : (now.current.wantsVideo ? readyToGreet(9000) : Promise.resolve()).then(() =>
+                  mounted.current ? say(EXAM_GREETING) : false,
+                ),
         )
         .then(() => {
-          if (!mounted.current || !examIntro.current) return
+          if (!mounted.current || examStage.current !== 'feeling') return
           yourTurn()
-          window.setTimeout(() => {
-            if (!mounted.current || !examIntro.current || busyRef.current || speakingRef.current) return
-            void send('I’m ready, please start the exam.', true, false, true)
-          }, 25000)
+          armIntroTimer(() => {
+            setMessages((m) => [...m, { role: 'assistant', local: true, text: EXAM_FEELING_AGAIN }])
+            void (speakIt ? say(EXAM_FEELING_AGAIN) : Promise.resolve(true)).then(() => {
+              if (!mounted.current || examStage.current !== 'feeling') return
+              yourTurn()
+              armIntroTimer(() => void send('(no answer)', true, false, true))
+            })
+          })
         })
+    } else if (topic) {
+      // Practise one module: he starts quizzing on it (with the video, once it's connected).
+      if (!seeded.current) {
+        seeded.current = true
+        void (now.current.wantsVideo ? readyToGreet(9000) : Promise.resolve()).then(() => {
+          if (mounted.current) void send(`Quiz me on ${topic.label}.`, now.current.view === 'call')
+        })
+      }
     } else if (now.current.view === 'call' || now.current.readAloud) {
       // With the talking avatar, give it a moment to connect so he greets with moving lips.
       void (now.current.wantsVideo ? readyToGreet(9000) : Promise.resolve())
@@ -529,6 +700,7 @@ export function ChatView({
     if ((now.current.handsFree || now.current.wantsVideo) && now.current.view === 'call') live.start()
     return () => {
       mounted.current = false
+      window.clearTimeout(introTimer.current)
       stopSpeaking()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -609,7 +781,7 @@ export function ChatView({
   })
 
   // ---- The oral exam ----
-  const examLeft = examEndsAt.current ? examEndsAt.current - Date.now() : null
+  const examLeft = examEndsAt.current ? examEndsAt.current - (pausedAt.current ?? Date.now()) : null
   void tick
 
   function finishExam() {
@@ -639,7 +811,7 @@ export function ChatView({
     if (!examOn) return
     const timer = window.setInterval(() => {
       setTick((n) => n + 1)
-      if (!examEndsAt.current || Date.now() < examEndsAt.current) return
+      if (pausedAt.current !== null || !examEndsAt.current || Date.now() < examEndsAt.current) return
       timeUp.current = true
       if (now.current.examPhase === 'running' && !busyRef.current && !speakingRef.current && Date.now() > examEndsAt.current + 60000) {
         void send('(Time is up.)', true, false, true)
@@ -654,7 +826,7 @@ export function ChatView({
     if (examPhase !== 'running') return
     let lastAt = 0
     const left = () => {
-      if (!examRecord.current.startedAt || Date.now() - lastAt < 1500) return
+      if (!examRecord.current.startedAt || pausedAt.current !== null || Date.now() - lastAt < 1500) return // not during a break
       lastAt = Date.now()
       examRecord.current.leftWindow.push(lastAt)
     }
@@ -769,8 +941,19 @@ export function ChatView({
           <span className="exam-title">Oral exam</span>
           {examOn && (
             <span className={`tag exam-clock ${examLeft !== null && examLeft < 120000 ? 'is-late' : ''}`} aria-live="off">
-              {examLeft === null ? `${EXAM_MINUTES}:00` : examLeft > 0 ? `${clock(Math.ceil(examLeft / 1000))} left` : 'Time is up'}
+              {examLeft === null
+                ? `${EXAM_MINUTES}:00`
+                : examPaused
+                  ? `Paused · ${clock(Math.ceil(examLeft / 1000))} left`
+                  : examLeft > 0
+                    ? `${clock(Math.ceil(examLeft / 1000))} left`
+                    : 'Time is up'}
             </span>
+          )}
+          {examPaused && (
+            <button className="btn primary sm" type="button" onClick={() => void send('I’m back.', true)}>
+              I’m back
+            </button>
           )}
           {examPhase === 'running' && (
             <button className="btn secondary sm" type="button" onClick={endExamNow} disabled={!examRecord.current.startedAt}>
@@ -851,16 +1034,7 @@ export function ChatView({
             <button
               className="btn ghost sm"
               type="button"
-              onClick={() => {
-                stopSpeaking()
-                rec.cancel()
-                live.drop()
-                setMessages([greeting()])
-                setStarterList(pickStarters())
-                setScore({ answered: 0, right: 0 })
-                setError(null)
-                setNote(null)
-              }}
+              onClick={newChat}
               disabled={busy}
             >
               New chat
@@ -872,6 +1046,15 @@ export function ChatView({
 
       {examPhase === 'done' && (
         <ExamReport record={examRecord.current} messages={messages} onFeedback={examFeedback} />
+      )}
+
+      {endCard && (
+        <TalkBreakdown
+          answers={talkLog.current}
+          ended={endCard === 'bye'}
+          onBack={reopenConversation}
+          onHome={onHome}
+        />
       )}
 
       {/* Video: like a video call. He fills the screen, the mic is always on, and the only button
@@ -904,6 +1087,11 @@ export function ChatView({
       )}
       {inVideo || examPhase === 'done' ? null : view === 'call' ? (
         <div className="call">
+          {videoNote && (
+            <p className="call-video-note" role="status">
+              {videoNote}
+            </p>
+          )}
           {showAvatar ? (
             <Avatar
               state={tutorState}
@@ -1150,5 +1338,61 @@ export function ChatView({
         </>
       )}
     </section>
+  )
+}
+
+type TalkAnswerRecord = { question: string; answer: string; result: 'right' | 'partly' | 'wrong' }
+const TALK_RESULT = { right: 'Right', partly: 'Partly', wrong: 'Not there yet' }
+
+// The end card of a conversation (Type, Talk or Video): after "Wrap up", or after the student said
+// goodbye. Every question he asked, what the student answered and how it went, like the list after
+// the oral exam. Nothing is stored or sent.
+function TalkBreakdown({
+  answers,
+  ended,
+  onBack,
+  onHome,
+}: {
+  answers: TalkAnswerRecord[]
+  ended: boolean // the student said goodbye
+  onBack: () => void
+  onHome: () => void
+}) {
+  const count = (r: TalkAnswerRecord['result']) => answers.filter((a) => a.result === r).length
+  return (
+    <div className="talk-breakdown-backdrop" role="dialog" aria-modal="true" aria-labelledby="talk-breakdown-title">
+      <section className="card talk-breakdown">
+        <h2 id="talk-breakdown-title">{ended ? 'Thanks for talking' : 'How it went'}</h2>
+        {answers.length > 0 ? (
+          <>
+            <p className="note">
+              {answers.length} {answers.length === 1 ? 'question' : 'questions'}: {count('right')} right, {count('partly')} partly,{' '}
+              {count('wrong')} not there yet. Judged by the AI against the course material.
+            </p>
+            <ol className="exam-turns">
+              {answers.map((a, i) => (
+                <li key={i} className={`is-${a.result}`}>
+                  <p className="exam-q">{a.question}</p>
+                  <p className="exam-a">{a.answer}</p>
+                  <p className="exam-comment">
+                    <b>{TALK_RESULT[a.result]}</b>
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <p className="note">The conversation is over. Say “quiz me” next time and you’ll see your answers here.</p>
+        )}
+        <div className="actions">
+          <button className="btn" type="button" onClick={onHome}>
+            Main menu
+          </button>
+          <button className="btn ghost" type="button" onClick={onBack}>
+            Keep talking
+          </button>
+        </div>
+      </section>
+    </div>
   )
 }

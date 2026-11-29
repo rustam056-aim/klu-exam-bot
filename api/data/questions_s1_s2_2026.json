@@ -123,12 +123,12 @@
       "topic": "Sustainable development",
       "type": "MC",
       "difficulty": "easy",
-      "question": "Who introduced the Triple Bottom Line (People, Planet, Profit), and when?",
+      "question": "Who introduced the Triple Bottom Line (People, Planet, Profit), and roughly when?",
       "options": {
-        "A": "Gro Brundtland, 1987",
-        "B": "John Elkington, 1997",
-        "C": "Dennis Meadows, 1972",
-        "D": "UN General Assembly, 2015"
+        "A": "Gro Brundtland, in the 1980s",
+        "B": "John Elkington, in the 1990s",
+        "C": "Dennis Meadows, in the 1970s",
+        "D": "The UN General Assembly, in the 2010s"
       },
       "correct": "B",
       "key_points": [
@@ -169,12 +169,12 @@
       "topic": "SDGs",
       "type": "MC",
       "difficulty": "medium",
-      "question": "The 2030 Agenda adopted in 2015 contains how many goals and targets?",
+      "question": "Roughly how is the 2030 Agenda (adopted in 2015) built?",
       "options": {
-        "A": "8 goals, 21 targets",
-        "B": "17 goals, 169 targets",
-        "C": "17 goals, 230 targets",
-        "D": "12 goals, 100 targets"
+        "A": "8 goals with about 20 targets",
+        "B": "Fewer than 20 goals with well over 100 targets",
+        "C": "About 50 goals with over 1,000 targets",
+        "D": "One overall goal without fixed targets"
       },
       "correct": "B",
       "key_points": [
@@ -331,12 +331,12 @@
       "topic": "Supply chain emissions",
       "type": "MC",
       "difficulty": "easy",
-      "question": "On average, how much more CO2 comes from a company's supply chain than from its own operations (McKinsey)?",
+      "question": "On average, how does the CO2 from a company's supply chain compare with the CO2 from its own operations (McKinsey)?",
       "options": {
-        "A": "2 times",
-        "B": "5.5 times",
-        "C": "11.4 times",
-        "D": "20 times"
+        "A": "About the same",
+        "B": "Roughly twice as much",
+        "C": "More than ten times as much",
+        "D": "Less than from its own operations"
       },
       "correct": "C",
       "key_points": [
@@ -344,7 +344,7 @@
       ],
       "model_answer": "On average, 11.4 times more CO2 comes from a company's supply chain (Scope 3) than from internal operations (Scope 1 and 2).",
       "hint1": "It's more than ten times.",
-      "hint2": "The number has a decimal: 11.?",
+      "hint2": "Think in orders of magnitude, not a little more.",
       "source_pages": "S1 p29",
       "status": "draft"
     },
@@ -487,19 +487,19 @@
       "topic": "Transport emissions",
       "type": "MC",
       "difficulty": "easy",
-      "question": "Which period does the UN Decade of Sustainable Transport cover?",
+      "question": "When does the UN Decade of Sustainable Transport run?",
       "options": {
-        "A": "2015-2025",
-        "B": "2020-2030",
-        "C": "2026-2035",
-        "D": "2030-2040"
+        "A": "It ended in 2025",
+        "B": "From 2020 to 2030",
+        "C": "From this year to the mid-2030s",
+        "D": "It starts in 2030"
       },
       "correct": "C",
       "key_points": [
         "The United Nations Decade of Sustainable Transport runs from 2026 to 2035."
       ],
       "model_answer": "The United Nations Decade of Sustainable Transport runs from 2026 to 2035.",
-      "hint1": "It started this year.",
+      "hint1": "It's going on right now.",
       "hint2": "It ends in 2035.",
       "source_pages": "S1 p39",
       "status": "draft"
@@ -1119,12 +1119,12 @@
       "topic": "Carbon accounting",
       "type": "MC",
       "difficulty": "easy",
-      "question": "How many categories of Scope 3 emissions does the GHG Protocol define?",
+      "question": "Roughly how many categories of Scope 3 emissions does the GHG Protocol define?",
       "options": {
-        "A": "5",
-        "B": "8",
-        "C": "15",
-        "D": "21"
+        "A": "Fewer than 5",
+        "B": "Between 10 and 20",
+        "C": "Between 30 and 50",
+        "D": "Over 100"
       },
       "correct": "C",
       "key_points": [

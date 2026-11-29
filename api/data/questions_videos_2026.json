@@ -508,12 +508,12 @@
       "topic": "Low-carbon energy",
       "type": "MC",
       "difficulty": "medium",
-      "question": "According to Alan McKinnon, how much more powerful a global warming gas is methane than CO2 over a 20-year period?",
+      "question": "According to Alan McKinnon, how does methane compare with CO2 as a global warming gas over a 20-year period?",
       "options": {
-        "A": "About 8 times",
-        "B": "About 25 times",
-        "C": "About 86 times",
-        "D": "About 300 times"
+        "A": "About as powerful",
+        "B": "A few times more powerful",
+        "C": "Dozens of times more powerful, close to 100 times",
+        "D": "Less powerful"
       },
       "correct": "C",
       "key_points": [

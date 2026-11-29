@@ -5,7 +5,9 @@
     "setup": "npm install && npm --prefix api install && npm --prefix web install",
     "dev": "concurrently -n api,web -c blue,green \"npm --prefix api run dev\" \"npm --prefix web run dev\"",
     "build": "npm --prefix web run build",
-    "deploy": "npm --prefix web run build && npm --prefix api run deploy"
+    "deploy": "npm --prefix web run build && npm --prefix api run deploy",
+    "site:pause": "cd api && printf on | npx wrangler secret put MAINTENANCE",
+    "site:resume": "cd api && printf off | npx wrangler secret put MAINTENANCE"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

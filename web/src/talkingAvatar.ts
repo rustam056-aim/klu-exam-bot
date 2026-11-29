@@ -1,77 +1,22 @@
-import { accessHeaders } from './access'
+import { DailyLimit, accessHeaders } from './access'
 import { HeygenCall } from './heygenAvatar'
 
-// The talking avatar (Simli, simli.com): a live video of Prof. Meuer whose lips move with his voice.
-// We send Simli his voice (from ElevenLabs, as raw 16 kHz audio) and it streams back video and
-// sound in sync, into a <video> and an <audio> on the page. The Simli key stays on our server
-// (/api/avatar gives a short-lived token per session). The Simli code is only loaded when needed.
-// If anything goes wrong the page just shows his photo and plays the voice as before.
+// The talking avatar: HeyGen's LiveAvatar (heygenAvatar.ts), a live video of Prof. Meuer whose lips
+// move with his voice. The HeyGen key stays on our server (/api/avatar opens each session). The video
+// code is only loaded when needed. If anything goes wrong, the conversation carries on in Talk (his
+// photo and voice) with one line saying so. (Simli, the first video version, was removed on 29 Nov.)
 
-type SimliSession = {
-  start(): Promise<void>
-  stop(): Promise<void>
-  sendAudioData(data: Uint8Array): void
-  ClearBuffer(): void
-  on(event: string, callback: (...args: unknown[]) => void): void
-}
-type SimliModule = {
-  SimliClient: new (
-    token: string,
-    video: HTMLVideoElement,
-    audio: HTMLAudioElement,
-    iceServers: null,
-    logLevel?: number,
-  ) => SimliSession
-  LogLevel?: Record<string, number>
-}
+// reconnecting = the HeyGen session ended by itself (time limit, connection) and a new one is on its way
+export type AvatarState = 'off' | 'starting' | 'live' | 'reconnecting' | 'failed'
 
-export type AvatarState = 'off' | 'starting' | 'live' | 'failed'
-
-// Which talking avatar: Simli (the default) or HeyGen (LiveAvatar, being compared). HeyGen only
-// shows up with a test link: ?avatar=heygen adds a "Video · HeyGen" way on the home screen and
-// uses HeyGen for the oral exam too. The student trial stays on Simli.
-export type AvatarKind = 'simli' | 'heygen'
-export const HEYGEN_TEST = typeof location !== 'undefined' && new URLSearchParams(location.search).get('avatar') === 'heygen'
-let kind: AvatarKind = 'simli'
-export function avatarKind(): AvatarKind {
-  return kind
-}
-export function setAvatarKind(next: AvatarKind) {
-  if (next === kind) return
-  stopAvatar()
-  kind = next
-}
-
-// Smoothing buffer for his video, in ms (link: ?buffer=300 to try another). Simli sends frames in little bursts;
-// with no buffer Chrome shows only the last frame of each burst and drops the others (measured:
-// 25 to 28 frames a second arrive, 17 to 19 are shown). A short buffer lets Chrome show them
-// evenly; his voice is then started the same amount later, so the lips still match.
-// Measured on a MacBook Air: no buffer 17 to 19 shown, 200 ms 25 shown (2% dropped, longest
-// freeze 66 ms), 400 ms no better. So 200 ms by default; ?buffer=0 switches it off.
-export const VIDEO_BUFFER_MS = (() => {
-  if (typeof location === 'undefined') return 200
-  const asked = new URLSearchParams(location.search).get('buffer')
-  const n = asked === null ? 200 : Number(asked)
-  return Number.isFinite(n) ? Math.min(1000, Math.max(0, n)) : 200
-})()
-
-// The video connections (Simli's WebRTC), so we can set that buffer and the ?debug=1 meter can
-// read what arrives from the network.
+// ?debug=1: watch the video connections, so the meter on the call (Avatar.tsx) can show what arrives
+// from the network (frames, packet loss, jitter).
 export const videoPeers: RTCPeerConnection[] = []
-if (typeof window !== 'undefined' && window.RTCPeerConnection) {
+if (typeof window !== 'undefined' && window.RTCPeerConnection && new URLSearchParams(location.search).get('debug') === '1') {
   const Original = window.RTCPeerConnection
   const Watched = function (this: unknown, ...args: ConstructorParameters<typeof RTCPeerConnection>) {
     const pc = new Original(...args)
     videoPeers.push(pc)
-    if (VIDEO_BUFFER_MS > 0) {
-      pc.addEventListener('track', (e) => {
-        // Only for Simli. HeyGen sends voice and video as two tracks: delaying just the video
-        // would put the lips behind the voice.
-        if (kind !== 'simli') return
-        const receiver = e.receiver as RTCRtpReceiver & { jitterBufferTarget?: number | null }
-        if (e.track.kind === 'video' && 'jitterBufferTarget' in receiver) receiver.jitterBufferTarget = VIDEO_BUFFER_MS
-      })
-    }
     return pc
   } as unknown as typeof RTCPeerConnection
   Watched.prototype = Original.prototype
@@ -79,8 +24,42 @@ if (typeof window !== 'undefined' && window.RTCPeerConnection) {
   window.RTCPeerConnection = Watched
 }
 
-let session: SimliSession | null = null
 let heygen: HeygenCall | null = null
+// Why the video last failed, shown in small print on the "couldn't start" screen.
+let failReason = ''
+export function avatarFailReason(): string {
+  return failReason
+}
+// The one line the student sees when the conversation switches to voice because of it.
+let failNote = ''
+export function avatarFailNote(): string {
+  return failNote || 'The video couldn’t connect, so we’ll carry on with voice.'
+}
+
+// HeyGen ends a session after a fixed time (20 minutes on our plan; HeyGen tells us the number when
+// it starts). So a little before that, a fresh session is started out of sight in the second
+// video slot, and it takes over at the next moment he isn't talking: no gap, no "connecting".
+// If a session ends anyway (the connection dropped), a new one is started by itself; meanwhile
+// his voice comes from the normal speakers and you see his photo.
+export type AvatarSlot = { video: HTMLVideoElement; audio: HTMLAudioElement }
+let slots: AvatarSlot[] = []
+let liveSlot = 0 // which slot's video is on screen
+const slotListeners = new Set<(slot: number) => void>()
+export function onLiveSlot(listener: (slot: number) => void): () => void {
+  slotListeners.add(listener)
+  listener(liveSlot)
+  return () => {
+    slotListeners.delete(listener)
+  }
+}
+function setLiveSlot(next: number) {
+  liveSlot = next
+  slotListeners.forEach((l) => l(next))
+}
+let spare: HeygenCall | null = null // the next session, getting ready (or ready) to take over
+let renewTimer = 0
+const RENEW_LEAD_MS = 100_000 // start the next session this long before HeyGen ends the current one
+const reasonOf = (err: unknown) => String(err instanceof Error ? err.message : err).slice(0, 140)
 export function heygenCall(): HeygenCall | null {
   return heygen
 }
@@ -109,45 +88,34 @@ export function setAvatarActive(on: boolean) {
   active = on
   window.clearTimeout(hiddenTimer)
   // HeyGen costs per minute while open: hang up when the call has been hidden for 30 s.
-  if (!on && heygen) hiddenTimer = window.setTimeout(() => !active && heygen && stopAvatar(), 30_000)
+  if (!on && (heygen || spare)) hiddenTimer = window.setTimeout(() => !active && (heygen || spare) && stopAvatar(), 30_000)
 }
 
 export function avatarLive(): boolean {
-  return active && state === 'live' && (kind === 'heygen' ? heygen !== null : session !== null)
+  return active && state === 'live' && heygen !== null
 }
 
-// Which avatars are set up on the server (keys and face ids)? Asked once per visit.
-type Setup = { simli: boolean; heygen: boolean }
-let setup: Promise<Setup> | null = null
-function avatarSetup(): Promise<Setup> {
+// Is the video set up on the server (HeyGen key and avatar)? Asked once per visit.
+let setup: Promise<boolean> | null = null
+export function avatarEnabled(): Promise<boolean> {
   if (setup) return setup
   const asking = fetch('/api/avatar', { headers: accessHeaders() })
     .then((r) => {
       if (r.status === 401) setup = null // no access code yet: ask again later
       return r.ok ? r.json() : {}
     })
-    .then((d: { enabled?: boolean; heygen?: boolean }) => ({ simli: d.enabled === true, heygen: d.heygen === true }))
+    .then((d: { heygen?: boolean }) => d.heygen === true)
     .catch(() => {
       setup = null
-      return { simli: false, heygen: false }
+      return false
     })
   setup = asking
   return asking
 }
 
-// Is the avatar in use (Simli or HeyGen) set up?
-export function avatarEnabled(): Promise<boolean> {
-  const asked = kind
-  return avatarSetup().then((s) => s[asked])
-}
-
-// Is HeyGen set up (for the test button)?
-export function heygenEnabled(): Promise<boolean> {
-  return avatarSetup().then((s) => s.heygen)
-}
-
-// Before his first words: wait (at most a few seconds) for the avatar to connect, if it's set up.
-export async function readyToGreet(maxMs = 4000): Promise<void> {
+// Before his first words: wait for the video to connect (HeyGen often takes 10-20 s), so he
+// greets with his face. If it fails, he greets with his voice straight away.
+export async function readyToGreet(maxMs = 45_000): Promise<void> {
   if (!(await avatarEnabled())) return
   await new Promise<void>((resolve) => {
     const timer = window.setTimeout(done, maxMs)
@@ -162,149 +130,146 @@ export async function readyToGreet(maxMs = 4000): Promise<void> {
   })
 }
 
-// Load the Simli code ahead of time (on the home screen), so the video connects faster.
-export function prefetchAvatar() {
-  void import('simli-client').catch(() => undefined)
-  if (HEYGEN_TEST) void import('livekit-client').catch(() => undefined)
+// Load the video code ahead of time (on the home screen), so the video connects faster. It's
+// about 170 kB, so only once the page is idle, and not on a phone in data-saver mode.
+function whenIdle(load: () => void) {
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
+  if (w.requestIdleCallback) w.requestIdleCallback(load, { timeout: 4000 })
+  else window.setTimeout(load, 1500)
 }
 
-async function startHeygen(video: HTMLVideoElement, audio: HTMLAudioElement): Promise<boolean> {
-  if (heygen) return true
+export function prefetchHeygen() {
+  whenIdle(() => void import('livekit-client').catch(() => undefined))
+}
+
+function noteFor(err: unknown, reconnect: boolean): string {
+  if (err instanceof DailyLimit) return err.message
+  return reconnect
+    ? 'The video connection ended, so we’ll carry on with voice.'
+    : 'The video couldn’t connect, so we’ll carry on with voice.'
+}
+
+// Open a HeyGen session in `slot` and put it on screen.
+async function openHeygen(slot: number, reconnect: boolean): Promise<boolean> {
+  const target = slots[slot] ?? slots[0]
+  if (!target) return false
   const mine = ++attempt
-  setState('starting')
+  setState(reconnect ? 'reconnecting' : 'starting')
   const call = new HeygenCall()
-  call.onClose = () => {
-    if (heygen === call) {
-      heygen = null
-      setState('off')
-    }
-  }
   try {
-    await call.start(video, audio, () => mine !== attempt)
+    await call.start(target.video, target.audio, () => mine !== attempt)
     if (mine !== attempt) {
       call.stop()
       return false
     }
+    call.onClose = (unexpected) => lost(call, unexpected)
     heygen = call
+    setLiveSlot(slots[slot] ? slot : 0)
     setState('live')
+    planRenewal(call)
     return true
   } catch (err) {
+    if (mine === attempt) call.failed(err) // into the server log (wrangler tail), with the steps it got to
     call.stop()
-    console.warn('HeyGen avatar could not start, showing the photo instead:', err)
+    console.warn('HeyGen avatar could not start, carrying on with voice:', err)
+    failReason = `HeyGen: ${reasonOf(err)}`
+    failNote = noteFor(err, reconnect)
     if (mine === attempt) setState('failed')
     return false
   }
 }
 
-export async function startAvatar(video: HTMLVideoElement, audio: HTMLAudioElement): Promise<boolean> {
-  if (kind === 'heygen') return startHeygen(video, audio)
-  if (session) return true
-  const mine = ++attempt
-  setState('starting')
-  try {
-    // Simli's default square video (768 x 768): measured smoother than a 1280 x 720 one (19 vs 13
-    // frames a second on a MacBook Air). The blurred photo fills the sides of the call window.
-    // A link with ?video=wide (or tall) still asks for the big video, to compare.
-    const forced = new URLSearchParams(location.search).get('video')
-    const shape = forced === 'wide' || forced === 'tall' ? forced : 'square'
-    const res = await fetch('/api/avatar', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...accessHeaders() },
-      body: JSON.stringify({ shape }),
-    })
-    if (!res.ok) throw new Error(`avatar token ${res.status}`)
-    const { token } = (await res.json()) as { token: string }
-    const mod = (await import('simli-client')) as unknown as SimliModule
-    if (mine !== attempt) return false
-    // We play his voice ourselves (see voice.ts), so Simli's own sound stays off: that way the voice
-    // always works, even where the browser would block Simli's audio.
-    audio.muted = true
-    const client = new mod.SimliClient(token, video, audio, null, mod.LogLevel?.ERROR)
-    client.on('speaking', () => {
-      const waiting = speakingWaiters
-      speakingWaiters = []
-      waiting.forEach((w) => w())
-    })
-    client.on('stop', () => {
-      if (session === client) {
-        session = null
-        setState('off')
-      }
-    })
-    client.on('error', (detail) => console.warn('Avatar error:', detail))
-    await client.start() // resolves on the first video frame
-    if (mine !== attempt) {
-      void client.stop()
-      return false
-    }
-    session = client
-    setState('live')
-    return true
-  } catch (err) {
-    console.warn('Avatar could not start, showing the photo instead:', err)
-    if (mine === attempt) setState('failed')
-    return false
+// A session closed. Ours on purpose (stop): nothing to do. By itself (HeyGen's time limit, the
+// connection): the waiting spare takes over, or a new one is started while the call is on screen.
+function lost(call: HeygenCall, unexpected: boolean) {
+  if (call === spare) {
+    spare = null
+    if (!heygen && unexpected && active) void openHeygen(liveSlot, true)
+    return
   }
+  if (call !== heygen) return
+  heygen = null
+  window.clearTimeout(renewTimer)
+  if (!unexpected) return setState('off')
+  if (spare) return setState('reconnecting') // the next session is on its way; renew() swaps it in
+  if (active) void openHeygen(liveSlot, true)
+  else setState('off') // hidden: it reconnects when the Video tab is shown again
+}
+
+function planRenewal(call: HeygenCall) {
+  window.clearTimeout(renewTimer)
+  const wait = call.endsAt() - RENEW_LEAD_MS - performance.now()
+  renewTimer = window.setTimeout(() => void renew(call), Math.max(0, wait))
+}
+
+// Start the next session out of sight; swap it in when he isn't talking.
+async function renew(old: HeygenCall) {
+  if (heygen !== old || spare || slots.length < 2) return
+  if (!active) {
+    // Hidden right now: check again soon (if it stays hidden, it hangs up anyway).
+    renewTimer = window.setTimeout(() => void renew(old), 10_000)
+    return
+  }
+  const slot = 1 - liveSlot
+  const call = new HeygenCall()
+  spare = call
+  try {
+    await call.start(slots[slot].video, slots[slot].audio, () => spare !== call)
+  } catch (err) {
+    call.failed(err)
+    call.stop()
+    if (spare !== call) return
+    spare = null
+    if (!heygen) {
+      // The old session ended while this one was starting, and this one failed too.
+      failReason = `HeyGen: ${reasonOf(err)}`
+      failNote = noteFor(err, true)
+      setState('failed')
+    }
+    return
+  }
+  if (spare !== call) return call.stop()
+  call.onClose = (unexpected) => lost(call, unexpected)
+  const swap = () => {
+    if (spare !== call) return
+    if (heygen?.speaking) {
+      window.setTimeout(swap, 250)
+      return
+    }
+    spare = null
+    const before = heygen
+    heygen = call
+    setLiveSlot(slot)
+    setState('live')
+    planRenewal(call)
+    before?.stop()
+  }
+  swap()
+}
+
+export async function startAvatar(...given: AvatarSlot[]): Promise<boolean> {
+  slots = given
+  return heygen ? true : openHeygen(liveSlot, false)
 }
 
 export function stopAvatar() {
   attempt++
-  const s = session
-  session = null
-  endsAt = 0
-  if (s) void s.stop().catch(() => undefined)
+  window.clearTimeout(renewTimer)
   const h = heygen
+  const next = spare
   heygen = null
+  spare = null
   h?.stop()
+  next?.stop()
+  setLiveSlot(0)
   setState('off')
 }
 
 // Closing the tab: hang up HeyGen too (it bills while open).
-if (typeof window !== 'undefined') window.addEventListener('pagehide', () => heygen && stopAvatar())
-
-// Resolves when Simli starts moving his lips to what we just sent (or after `maxMs`, whatever comes
-// first), so his voice can start at exactly that moment.
-let speakingWaiters: (() => void)[] = []
-export function nextAvatarSpeaking(maxMs = 1500): Promise<void> {
-  return new Promise((resolve) => {
-    const done = () => {
-      window.clearTimeout(timer)
-      speakingWaiters = speakingWaiters.filter((w) => w !== done)
-      resolve()
-    }
-    const timer = window.setTimeout(done, maxMs)
-    speakingWaiters.push(done)
-  })
-}
-
-// ---- Speaking through the avatar ----
-// Simli plays the audio itself, in sync with the lips. We know how long each piece lasts
-// (16,000 samples of 2 bytes = 32,000 bytes per second), so we can tell when he's done.
-const BYTES_PER_SECOND = 32000
-const START_DELAY = 0.45 // seconds before Simli starts playing what we send
-let endsAt = 0 // when (performance.now, ms) the audio sent so far will have been spoken
-
-export function sendToAvatar(pcm: Uint8Array): number {
-  if (!session) return 0
-  const now = performance.now()
-  // Simli wants an even number of bytes, in chunks of about 6,000.
-  const even = pcm.length % 2 ? pcm.subarray(0, pcm.length - 1) : pcm
-  for (let i = 0; i < even.length; i += 6000) session.sendAudioData(even.subarray(i, i + 6000))
-  endsAt = Math.max(endsAt, now + START_DELAY * 1000) + (even.length / BYTES_PER_SECOND) * 1000
-  return endsAt
-}
-
-export function avatarEndsAt(): number {
-  return endsAt
-}
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => (heygen || spare) && stopAvatar())
 
 // Stop him mid-sentence: throw away everything he hasn't said yet.
 export function clearAvatar() {
-  endsAt = 0
   heygen?.interrupt()
-  try {
-    session?.ClearBuffer()
-  } catch {
-    /* already gone */
-  }
 }

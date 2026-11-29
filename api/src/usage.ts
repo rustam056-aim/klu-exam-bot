@@ -66,7 +66,7 @@ export type UsageEnv = {
 };
 
 // exam = full practice exams that go into Prof. Meuer's class overview; flag = answers sent to him to check.
-const DEFAULTS: Record<UsageKind, number> = { voice: 25000, chat: 150, practice: 400, listen: 300, avatar: 20, exam: 3, flag: 6, session: 40, trial: 3 };
+const DEFAULTS: Record<UsageKind, number> = { voice: 25000, chat: 150, practice: 400, listen: 300, avatar: 50, exam: 3, flag: 6, session: 40, trial: 3 };
 
 // The same for the whole site per day.
 const TOTAL_DEFAULTS: Record<UsageKind, number> = {

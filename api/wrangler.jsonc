@@ -1,5 +1,5 @@
 {
-	"name": "klu-exam-practice",
+	"name": "klu-sustainablelog",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-09-01",
 	"observability": {
@@ -13,11 +13,11 @@
 		"directory": "../web/dist",
 		"not_found_handling": "single-page-application",
 		"binding": "ASSETS",
+		// Everything but the hashed app files goes through the Worker first, so maintenance mode
+		// (MAINTENANCE=on) can hold back the page; the Worker passes the rest on to the files.
 		"run_worker_first": [
-			"/api/*",
-			"/slides/*",
-			"/alan/*",
-			"/avatar/*"
+			"/*",
+			"!/assets/*"
 		]
 	},
 	// Daily limits per student (api/src/usage.ts): one small counter object per day.
@@ -37,6 +37,13 @@
 			]
 		}
 	],
+	// Cache warm-up (scheduled() in src/index.ts): every 30 minutes, 07:00-21:30 German winter time,
+	// Monday to Friday (cron times are UTC). About $2 a month; delete this block to switch it off.
+	"triggers": {
+		"crons": [
+			"*/30 6-20 * * 1-5"
+		]
+	},
 	"kv_namespaces": [
 		{
 			"binding": "FEEDBACK",

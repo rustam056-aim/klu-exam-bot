@@ -497,20 +497,20 @@
       "topic": "eTruck growth",
       "type": "MC",
       "difficulty": "easy",
-      "question": "By how much did MAN's electric vehicle sales grow in 2025 compared with the previous year?",
+      "question": "How did MAN's electric vehicle sales develop in 2025 compared with the previous year?",
       "options": {
-        "A": "+18%",
-        "B": "+68%",
-        "C": "+168%",
-        "D": "+268%"
+        "A": "They fell slightly",
+        "B": "They grew a little, under 20%",
+        "C": "They more than doubled",
+        "D": "They stayed about the same"
       },
       "correct": "C",
       "key_points": [
         "By 168%, with a record of more than 1,300 electric buses sold."
       ],
       "model_answer": "By 168%, with a record of more than 1,300 electric buses sold.",
-      "hint1": "Sales more than doubled.",
-      "hint2": "It's well over 100%.",
+      "hint1": "It was a record year.",
+      "hint2": "Think of growth well over 100%.",
       "source_pages": "MAN p8",
       "status": "draft",
       "session_label": "Guest lecture: MAN (eTrucks)"
@@ -782,12 +782,12 @@
       "topic": "Fraport climate targets",
       "type": "MC",
       "difficulty": "medium",
-      "question": "When does the Fraport Group aim to reach net zero in scopes 1 and 2?",
+      "question": "Roughly when does the Fraport Group aim to reach net zero in scopes 1 and 2?",
       "options": {
-        "A": "2030",
-        "B": "2040",
-        "C": "2045",
-        "D": "2050"
+        "A": "By 2030",
+        "B": "In the 2030s",
+        "C": "In the mid-2040s, before 2050",
+        "D": "Not before 2060"
       },
       "correct": "C",
       "key_points": [
@@ -905,17 +905,17 @@
       "topic": "Grey vs green electricity",
       "type": "Open",
       "difficulty": "medium",
-      "question": "On the Hamburg–Frankfurt example route, how much CO2e do diesel, BEV with grey power, BEV with green power and HVO100 emit? What's the lesson?",
+      "question": "On the Hamburg–Frankfurt example route, rank diesel, a BEV on grey power, a BEV on green power and HVO100 from most to least CO2e. What's the lesson?",
       "options": null,
       "correct": null,
       "key_points": [
-        "Diesel about 582 kg CO2e",
-        "BEV with grey electricity about 365 kg, BEV with green electricity about 41 kg",
-        "HVO100 about 137 kg",
+        "Diesel emits the most",
+        "A BEV on grey electricity comes next, still well above HVO100",
+        "HVO100 is clearly lower, and a BEV on green electricity is lowest by far (around a tenth of diesel)",
         "Lesson: a BEV only cuts emissions sharply if it runs on green electricity"
       ],
-      "model_answer": "Diesel about 582 kg, BEV on grey power about 365 kg, BEV on green power about 41 kg, HVO100 about 137 kg. An e-truck is only really clean if the electricity is.",
-      "hint1": "Compare the two BEV numbers.",
+      "model_answer": "Diesel is highest (about 582 kg CO2e), then a BEV on grey power (about 365 kg), then HVO100 (about 137 kg), and a BEV on green power is lowest by far (about 41 kg). An e-truck is only really clean if the electricity is.",
+      "hint1": "Compare the two BEVs first: how far apart are they?",
       "hint2": "Grey vs green makes almost a 9x difference.",
       "source_pages": "SOV p15",
       "status": "draft",
@@ -1021,11 +1021,11 @@
       "topic": "Toll exemption",
       "type": "MC",
       "difficulty": "medium",
-      "question": "According to Sovereign, until when are battery-electric trucks exempt from German road toll?",
+      "question": "According to Sovereign, how long are battery-electric trucks exempt from German road toll?",
       "options": {
-        "A": "End of 2026",
-        "B": "30 June 2028",
-        "C": "30 June 2031",
+        "A": "The exemption has already ended",
+        "B": "For about one more year",
+        "C": "Into the early 2030s",
         "D": "Permanently"
       },
       "correct": "C",
@@ -1034,7 +1034,7 @@
       ],
       "model_answer": "Until 30 June 2031. Without the exemption a BEV would cost about 18-19 k€ a year more, so it's a policy lever, while the power price is a procurement lever the company controls.",
       "hint1": "It's in the next decade.",
-      "hint2": "2031.",
+      "hint2": "Several more years, but not forever.",
       "source_pages": "SOV p24",
       "status": "draft",
       "session_label": "Guest lecture: Sovereign Speed"
@@ -1116,12 +1116,12 @@
       "topic": "Survey scale",
       "type": "MC",
       "difficulty": "easy",
-      "question": "How many professionals took part in the first GSLS, and from how many countries?",
+      "question": "Roughly how big was the first GSLS?",
       "options": {
-        "A": "About 300 from 20 countries",
-        "B": "1,085 from 64 countries",
-        "C": "5,000 from 100 countries",
-        "D": "10,000 from 12 countries"
+        "A": "A few hundred professionals from about 20 countries",
+        "B": "Just over a thousand professionals from more than 60 countries",
+        "C": "About 5,000 professionals from 100 countries",
+        "D": "About 10,000 professionals from 12 countries"
       },
       "correct": "B",
       "key_points": [
@@ -1129,7 +1129,7 @@
       ],
       "model_answer": "1,085 professionals from 64 countries (and 12 UN subregions). It's the first of an annual series through the UN Decade of Sustainable Transport (2026-2035).",
       "hint1": "Just over a thousand people.",
-      "hint2": "64 countries.",
+      "hint2": "More than 60 countries.",
       "source_pages": "GSLS interview",
       "status": "draft",
       "session_label": "Reading: GSLS interview (2026)"
