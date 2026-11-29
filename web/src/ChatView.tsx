@@ -98,7 +98,7 @@ const EXAM_INTRO_VIDEO = false
 // again if nothing comes, "for regulatory reasons"), then "any questions?" (his next reply), then
 // the first question. The clock starts with the answer to "any questions?".
 const examGreeting = (typed: boolean) =>
-  `Welcome to your practice oral exam in Sustainable Logistics. It takes about ${EXAM_MINUTES} minutes. I’ll ask you questions about the lecture material, with some follow-up questions, and you just answer ${typed ? 'in writing' : 'out loud'}, like in the real exam. If you feel you can’t answer a topic, just tell me and we’ll move on. And if you start to feel unwell at any point, tell me and we’ll stop. Before we start: how are you feeling today?`
+  `Welcome to your practice oral exam in Sustainable Logistics. It takes about ${EXAM_MINUTES} minutes. I’ll ask you questions about the lecture material, with some follow-up questions, and you just answer ${typed ? 'in writing' : 'out loud'}, like in the real exam. We’ll start with some easier questions and build up from there. If you feel you can’t answer a topic, just tell me and we’ll move on. And if you start to feel unwell at any point, tell me and we’ll stop. Before we start: how are you feeling today?`
 const EXAM_FEELING_AGAIN = 'Sorry, I didn’t catch that. How are you feeling today? I have to ask this before every exam, for regulatory reasons.'
 
 // Silence after his question (armSilence): first he checks in, said by the app itself...
@@ -547,6 +547,8 @@ export function ChatView({
           totalMinutes: EXAM_MINUTES,
           ending,
           intro,
+          // How the answers so far went, so the questions start easy and get harder only while they do well.
+          results: examRecord.current.turns.filter((t) => t.result).map((t) => t.result!),
         }
       : undefined
     setBusy(true)

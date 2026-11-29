@@ -387,7 +387,8 @@ async function readStream(res: Response, onFirst: (sentence: string) => void): P
 // heard, and a few random topics to pick from, so quizzes don't always start with the same question.
 // intro: where the exam welcome is. 'feeling' = the student just answered "how are you feeling?";
 // 'questions' = they just answered "any questions before we start?" (the clock starts now).
-export type ExamInfo = { minutesLeft: number; totalMinutes?: number; ending?: boolean; intro?: 'feeling' | 'questions' };
+// results: how the student's answers so far went (oldest first), from the page; for the difficulty steps.
+export type ExamInfo = { minutesLeft: number; totalMinutes?: number; ending?: boolean; intro?: 'feeling' | 'questions'; results?: ('right' | 'partly' | 'wrong')[] };
 
 // The little word a reply opens with ("Good,", "No problem.", "Thank you."), if it has one.
 const OPENER_RE =
@@ -408,28 +409,78 @@ export function freshOpening(text: string, recentKeys: (string | null)[], exam: 
       const k = openerKey(o + ' x');
       return k !== key && !recentKeys.includes(k);
     });
-    return other ? `${other} ${rest}`.trim() : text;
+    return other ? `${other} ${rest.charAt(0).toUpperCase()}${rest.slice(1)}`.trim() : text;
   }
   if (rest.split(/\s+/).length < 3) return text;
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
 // The oral exam: the short acknowledgement ("Okay, good.", "Mhm, okay.") is the only feedback. Haiku
-// still sometimes adds a sentence that judges or corrects the answer ("That's the right size",
-// "Not quite, ten percent is far too high"), so those sentences are taken out here. Questions are
-// never touched; if the opening sentence goes, a plain "Okay." takes its place.
+// still adds sentences that judge, correct or lecture ("You're right that...", "My slides say about
+// 11%...", "Not quite, ten percent is far too high"), so an exam reply is cut back to its shape here:
+// a short acknowledgement (at most 8 words, else "Okay."), neutral lead-ins ("Let's move on.",
+// "Imagine a logistics company..."), and the question. Sentences in between that talk about the
+// answer, quote the material or give figures are dropped; feedback in front of a colon in the
+// question is cut off. Replies without a question (a break, "stop the exam") stay as they are.
 const FEEDBACK_RE =
-  /\b(not quite|(far |much |way )?too (high|low|much|little|big|small)|far off|exactly|spot on|correct(ly)?|incorrect|wrong|right (size|figure|idea|answer|track|direction|order|number|ballpark|point)|that'?s (right|correct|true|it|the key|the main|a (good|fair|key|great))|you('ve| have)? (got|nailed|covered|named|missed|forgot)|you (said|mentioned)|your (answer|point|figure|estimate|number)|good point|key point|well done|great answer|excellent|(higher|lower|more|less) than (in )?(my|the) slides?|the slides? (says?|gives?|shows?)|(point|answer) is fair|(a bit|a little|quite|rather|much|far|way|well) (too )?(high|low|higher|lower|under|over|below|above|smaller|bigger|larger)|(is|are|was|were) (high|low) for)\b/i;
+  /\b(not quite|(far |much |way )?too (high|low|much|little|big|small)|far off|exactly|spot on|correct(ly)?|incorrect|wrong|(is|are|was|were|that part is|that's) right|that'?s the right|you'?re right|right (size|figure|idea|answer|track|direction|order|number|ballpark|point)|that'?s (correct|true|it|the key|the main|a (good|fair|key|great))|you('ve| have)? (got|nailed|covered|named|missed|forgot)|you (said|mentioned|gave)|your (answer|point|figure|estimate|number)|good point|key point|(core|main|key) (definition|idea|point|argument)s? (is|are) there|well done|great answer|excellent|(higher|lower|more|less) than (in )?(my|the) slides?|the slides? (says?|gives?|shows?)|(point|answer) is fair|(a bit|a little|quite|rather|much|far|way|well) (too )?(high|low|higher|lower|under|over|below|above|smaller|bigger|larger)|(is|are|was|were) (high|low) for)\b/i;
+const ABOUT_MATERIAL = /\b(my (slides?|lectures?|material|session|notes|interview)|(the|his|her|their|kay simon's|alan mckinnon's) (slides?|lecture|material|video)|according to|in (the|my) (video|interview|reading)|slides show|lectures? (do )?(give|say|show))\b/i;
+const QUANTITY = /\d+([.,]\d+)?\s*(%|percent|per ?cent|kg|tonnes?|times|x\b|gt|mt)/i;
+const LEAD_IN = /^(okay[,.]?\s+)?(imagine|suppose|say|picture|let'?s say|think (of|about) a|consider|here'?s|let'?s (move on|go|try|stay|switch|turn|look|start|leave)|next|now|new topic|a (new|different) (topic|one)|(you'?re|you are) (advising|working|running|in charge|the))\b/i;
+const SCENARIO = /^(a|an) ([a-z-]+ )?(company|retailer|carrier|shipper|logistics|forwarder|firm|manager|city|port|airline|client|customer|start-?up|fleet|supplier|warehouse|manufacturer)\b/i;
+const words = (x: string) => (x.match(/[A-Za-z0-9%'’]+/g) ?? []).length;
+const flat = (x: string) => x.replace(/[’‘]/g, "'"); // the model writes curly apostrophes (you’ve, that’s)
 const isQuestion = (sentence: string) => /\?["”]?\s*$/.test(sentence);
+// The opening sentence: a short acknowledgement stays, anything else becomes "Okay." (also used on
+// the first streamed sentence, which is spoken before the rest is written).
 export function plainAck(sentence: string): string {
-  return !isQuestion(sentence) && FEEDBACK_RE.test(sentence) ? 'Okay.' : sentence;
+  if (isQuestion(sentence)) return sentence;
+  const t = flat(sentence);
+  return words(t) <= 8 && !FEEDBACK_RE.test(t) && !ABOUT_MATERIAL.test(t) ? sentence : 'Okay.';
+}
+// Between the acknowledgement and the question only a lead-in or a short case set-up stays
+// ("Let's move on.", "Imagine a logistics company...", "A retailer wants to cut..."), nothing that
+// explains, judges or quotes the material.
+const neutral = (x: string) => {
+  const t = flat(x).trim();
+  return (LEAD_IN.test(t) || SCENARIO.test(t)) && !FEEDBACK_RE.test(t) && !ABOUT_MATERIAL.test(t) && !QUANTITY.test(t) && !/\byou'?(re|ve)? (right|got)\b/i.test(t);
+};
+// "Your point that road is biggest is right, and that's where I'd want to hear more: which mode...?"
+// -> "Which mode...?"
+function questionOnly(q: string): string {
+  // "Your road point is fair, but which mode...?" -> "Which mode...?"
+  const but = flat(q).search(/,\s+but\s+/i);
+  if (but > 0 && FEEDBACK_RE.test(flat(q.slice(0, but)))) {
+    const after = q.slice(but).replace(/^,\s+but\s+/i, '').trim();
+    if (after) return after.charAt(0).toUpperCase() + after.slice(1);
+  }
+  const colon = q.indexOf(':');
+  if (colon < 0) return q;
+  const before = flat(q.slice(0, colon));
+  if (!FEEDBACK_RE.test(before) && !ABOUT_MATERIAL.test(before) && !/\byours?\b|\bmakes a point\b/i.test(before)) return q;
+  const after = q.slice(colon + 1).trim();
+  return after ? after.charAt(0).toUpperCase() + after.slice(1) : q;
 }
 export function withoutFeedback(text: string): string {
   const sentences = text.match(/[^.!?]+[.!?]+["”]?\s*/g) ?? [text];
-  const kept = sentences.filter((x) => isQuestion(x) || !FEEDBACK_RE.test(x));
-  if (kept.length === sentences.length) return text;
-  const out = kept.join('').trim();
-  return kept[0] === sentences[0] ? out : `Okay. ${out}`.trim();
+  const lastQ = sentences.map(isQuestion).lastIndexOf(true);
+  if (lastQ < 0) return text;
+  const kept = sentences.map((x, i) => {
+    const t = x.trim();
+    if (i === 0) return plainAck(t);
+    if (isQuestion(t)) {
+      // A question that judges the answer, before the real question: drop it.
+      if (i !== lastQ && (FEEDBACK_RE.test(flat(t)) || ABOUT_MATERIAL.test(flat(t)))) return '';
+      return questionOnly(t);
+    }
+    if (i > lastQ) return words(t) <= 5 ? t : ''; // after the question: only "Take your time." and the like
+    return neutral(t) ? t : '';
+  });
+  return kept
+    .filter(Boolean)
+    .filter((x, i, all) => !(x === 'Okay.' && all[i + 1] === 'Okay.'))
+    .join(' ')
+    .trim();
 }
 
 // How his recent replies started ("Good", "No problem"), so he doesn't open the same way again.
@@ -464,7 +515,9 @@ export function turnNotes(
   // A random module first, then a random question in it, so small modules come up as often as
   // big ones and the order is different every time. Never the lecture he's just been on.
   // A chosen level: draw the topics from questions of that level (all of them if a module has none).
-  const atLevel = level ? questions.filter((q) => q.difficulty === level) : questions;
+  // The oral exam: every new topic starts with an easy question, so topics come from the easy ones.
+  const pickLevel: Level | undefined = level ?? (exam && !exam.ending ? 'easy' : undefined);
+  const atLevel = pickLevel ? questions.filter((q) => q.difficulty === pickLevel) : questions;
   const byModule = new Map<number, ChatQuestion[]>();
   for (const q of atLevel.length ? atLevel : questions) byModule.set(q.session, [...(byModule.get(q.session) ?? []), q]);
   if (focus !== undefined && !byModule.has(focus)) for (const q of questions) if (q.session === focus) byModule.set(focus, [...(byModule.get(focus) ?? []), q]);
@@ -511,9 +564,46 @@ export function turnNotes(
       ? `Your recent replies started with: ${openers.map((o) => `"${o}"`).join(', ')}. Start this reply differently.`
       : '',
     exam ? examNotes(exam, asked === 0) : '',
+    exam && !exam.ending && !exam.intro && asked > 0
+      ? examSteps(exam.results ?? [], streak, switchNow, [...turns].reverse().find((t) => t.role === 'user')?.content ?? '')
+      : '',
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+// Oral exam difficulty (Rustam, 29 Nov: "build confidence... easy, medium, hard... I don't want them
+// all to fail"). Every topic starts easy; then one step harder after a good answer, the same after a
+// partial one, one step easier after a weak one. If 2 of the last 3 answers were wrong, everything
+// stays easy until they get one right. The server works out the level of the question that was just
+// answered (from the results so far on this topic) and spells out the level for each case, because
+// the model doesn't keep track of this itself. onTopic = his replies in a row on the current lecture.
+const LEVELS: Level[] = ['easy', 'medium', 'hard'];
+const WEAK_ANSWER = /\b(i )?(don'?t|do not) know\b|\bno idea\b|\bnot sure\b|\bcan'?t remember\b|\bi forgot\b|\bstayed silent\b|\bpass\b/i;
+export function examSteps(results: string[], onTopic: number, newTopicNow: boolean, lastAnswer = ''): string {
+  const weakNow = WEAK_ANSWER.test(flat(lastAnswer)) && flat(lastAnswer).split(/\s+/).length < 25;
+  // The level of the question just answered: the topic's first question is easy, then one step per known result on it.
+  let step = 0;
+  for (const r of onTopic > 1 ? results.slice(-(onTopic - 1)) : []) step = Math.max(0, Math.min(2, step + (r === 'right' ? 1 : r === 'wrong' ? -1 : 0)));
+  const struggling = results.slice(-3).filter((r) => r === 'wrong').length >= 2;
+  const name = (n: number) => LEVELS[Math.max(0, Math.min(2, n))].toUpperCase();
+  const lines = [
+    '# DIFFICULTY IN THIS EXAM (this replaces "start a topic at medium")',
+    'Build the student\'s confidence: every new topic starts with an EASY question, then it gets harder only as long as they do well. Levels: ' +
+      `${LEVEL_NOTE.easy} ${LEVEL_NOTE.medium} ${LEVEL_NOTE.hard}`,
+  ];
+  if (newTopicNow) lines.push('This reply starts a new topic (see NEW TOPIC NOW): ask an EASY question on it.');
+  else if (weakNow)
+    lines.push('Their last answer was "I don\'t know" or close to it. Ask an EASY question next: a simpler one on this topic, or move to a new topic with an easy question. EASY means a basic question (what something is, a simple ranking or choice), not an applied case.');
+  else if (struggling)
+    lines.push(
+      'The student has found the last questions hard. Keep this question EASY whatever their last answer was (if you move on, the new topic starts easy too), so they get something they can answer.',
+    );
+  else
+    lines.push(
+      `The question they just answered was ${name(step)}. If you stay on this topic, ask the next one at this level: good answer -> ${name(step + 1)}; partly -> ${name(step)}; weak or "I don't know" -> ${name(step - 1)} (or move to a new topic with an EASY question). If you start a new topic, start it EASY.`,
+    );
+  return lines.join('\n');
 }
 
 // The timed oral exam (15 minutes): he behaves like the examiner in the real oral exam.
@@ -531,7 +621,7 @@ This is a timed practice oral exam of about ${exam.totalMinutes ?? 15} minutes. 
 - That acknowledgement is the ONLY feedback during the exam. Say nothing else about their answer: not that it was right or what was good ("you've got the size right", "that's the key point", "exactly", "spot on", "correct"), not what was wrong or missing ("ten percent is higher than my slides", "not quite", "you missed..."), no correcting, no repeating their answer back. And add no facts, numbers or explanations of your own, not even in passing or as a lead-in to the next question ("Alan McKinnon says air cargo is ten times...", "the slide gives 9 to 10%"); the next question may name its topic, nothing more.
 - If they struggle, give a small hint inside a follow-up question. If they say they didn't understand or ask you to rephrase, say it once more, more simply, keeping exactly the same question (plain "please repeat" is handled by the app, which replays your words). If they still can't answer after that, say "That's fine, let's move on." and start a new topic.
 - If the student asks to skip this topic or to move on to another one ("can we do another topic?", "I'd rather skip this one"), that's fine: say "Sure, let's move on." and ask a main question on a new topic from NEXT NEW TOPIC. Don't ask why and don't comment on it.
-- If they bring in something that isn't in the course material, say briefly that it goes beyond the lectures and that you'll check it afterwards.
+- If they bring in something that isn't in the course material, or figures that differ from it, don't comment on it during the exam: the summary afterwards marks it for me to check.
 - EVERY reply ends with a question. With 2 minutes or less left, finish the current topic with follow-ups but don't start a new one; with 1 minute or less, ask only one short follow-up.
 - Never end the exam yourself and never give a verdict, a grade or a summary: the app ends the exam when the time is up and shows the summary. There is no fixed number of topics; keep asking until then.
 - Fill "check" for every answer to your questions: it's recorded for the summary, the student doesn't see it during the exam.
@@ -539,7 +629,7 @@ ${
     exam.intro === 'feeling'
       ? `- THIS IS YOUR FIRST REPLY, still before the exam (the clock isn't running). The student has heard the welcome, which ended with "How are you feeling today?"; their message is the answer (if they said nothing, the message says so: then don't comment on it). React in one short, warm sentence. If they don't feel well, say that's completely fine: they can stop the exam at any time just by telling you, or stop right now if they'd rather. Then ask only: "Do you have any questions before we start?" No exam question yet, don't welcome them again, and don't say "let's begin".\n`
       : exam.intro === 'questions' || (first && !exam.intro)
-        ? `- THE EXAM STARTS WITH THIS REPLY. The student was asked whether they have any questions before the start; their message is the answer (or "no questions"). If they asked something about how the exam works, answer it in one short sentence. Don't welcome them again and don't say "let's begin" or "let's get started". Then ask the first question: medium level and fairly broad, a big idea of the course that gets them talking (e.g. what makes logistics sustainable, or the main ways to cut its emissions), taken from or close to NEXT NEW TOPIC, not a narrow detail or a number from one slide. Then go harder or easier depending on the answer, as in "How I ask questions".\n`
+        ? `- THE EXAM STARTS WITH THIS REPLY. The student was asked whether they have any questions before the start; their message is the answer (or "no questions"). If they asked something about how the exam works, answer it in one short sentence. Don't welcome them again and don't say "let's begin" or "let's get started". Then ask the first question: EASY and broad, a big idea of the course that's easy to get into and gets them talking (e.g. what makes logistics sustainable, or the main ways to cut its emissions), taken from or close to NEXT NEW TOPIC, not a narrow detail or a number from one slide. Then it gets harder only as they do well (see the difficulty notes).\n`
         : ''
   }- If the student asks for a short break (the toilet, some water, a moment), that's fine: set "pause_exam" to true and say in one or two short sentences that the clock is paused and they just say "I'm back" when they're ready. No question in that reply. When a message starts with "(Back from the break.)", welcome them back in a few words and ask your last question again (or a new main question if they had already answered it).
 - If the student explicitly asks to end or stop the whole exam now ("can we stop the exam?", "I want to end here"), set "end_exam" to true and close in two short sentences: that's fine, thank them, their summary is on the screen. No question then. "I'm done" or "that's all" right after an answer only means they finished that answer: carry on.`;

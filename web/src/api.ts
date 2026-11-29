@@ -91,7 +91,7 @@ export const api = {
     wrapUp = false,
     onFirst?: (sentence: string) => void,
     greeting?: string,
-    exam?: { minutesLeft: number; ending?: boolean; intro?: 'feeling' | 'questions' }, // the timed oral exam
+    exam?: { minutesLeft: number; ending?: boolean; intro?: 'feeling' | 'questions'; results?: string[] }, // the timed oral exam
     recentSources?: string[], // main source of each of his last replies, newest last
     focus?: number, // practising one module (its session number)
     level?: 'easy' | 'medium' | 'hard', // the level the student picked

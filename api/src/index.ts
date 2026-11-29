@@ -666,7 +666,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
       const level = body?.level === 'easy' || body?.level === 'medium' || body?.level === 'hard' ? body.level : undefined;
       const focus = Number.isInteger(body?.focus) && (body!.focus as number) > 0 && (body!.focus as number) < 1000 ? (body!.focus as number) : undefined;
       // The timed oral exam: minutes left, and whether time is up.
-      const examIn = body?.exam as { minutesLeft?: unknown; totalMinutes?: unknown; ending?: unknown; intro?: unknown } | undefined;
+      const examIn = body?.exam as { minutesLeft?: unknown; totalMinutes?: unknown; ending?: unknown; intro?: unknown; results?: unknown } | undefined;
       const exam =
         examIn && typeof examIn === 'object' && Number.isFinite(Number(examIn.minutesLeft))
           ? {
@@ -674,6 +674,10 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
               totalMinutes: Math.min(60, Math.max(1, Number(examIn.totalMinutes) || 15)),
               ending: examIn.ending === true,
               intro: examIn.intro === 'feeling' || examIn.intro === 'questions' ? (examIn.intro as 'feeling' | 'questions') : undefined,
+              // How the answers so far went (oldest first), for the easy -> medium -> hard steps.
+              results: Array.isArray(examIn.results)
+                ? (examIn.results.filter((r) => r === 'right' || r === 'partly' || r === 'wrong').slice(-10) as ('right' | 'partly' | 'wrong')[])
+                : undefined,
             }
           : undefined;
       if (!(await allow(env, req, 'chat'))) return limited(req, 'chat');
