@@ -1,12 +1,14 @@
 import { knowledge } from './chat';
 import type { ChatQuestion } from './chat';
 import { withRetry } from './retry';
+import { materialFor } from './material';
 
 // After the practice oral exam: a practice grade on the KLU scale (1.0 best, 4.0 pass, 5.0 fail),
 // judged against the course material, with a short comment per answer. Clearly an estimate,
 // never the real grade.
 
-export type ExamTurnIn = { question: string; answer: string };
+// sources: the slides/videos his question was asked from ("S1 p28", "Video 65"), sent by the page.
+export type ExamTurnIn = { question: string; answer: string; sources?: string[] };
 export type ExamGrade = {
   grade: number;
   verdict: string;
@@ -57,6 +59,7 @@ const gradeTool = (modules: string[]) => ({
         items: {
           type: 'object',
           properties: {
+            n: { type: 'integer', description: 'The question number this entry is about (Q1 = 1). One entry for every question, in order.' },
             result: {
               type: 'string',
               enum: ['right', 'partly', 'wrong', 'beyond', 'skip'],
@@ -66,7 +69,7 @@ const gradeTool = (modules: string[]) => ({
             module: { type: 'string', enum: [...modules, 'Other'], description: 'The course module the question is about.' },
             topic: { type: 'string', description: 'The topic of the question in 2 to 4 words, e.g. "Scope 3 emissions".' },
           },
-          required: ['result', 'comment', 'module', 'topic'],
+          required: ['n', 'result', 'comment', 'module', 'topic'],
         },
       },
       verdict: {
@@ -80,12 +83,14 @@ const gradeTool = (modules: string[]) => ({
 
 const RUBRIC = `You grade a PRACTICE oral exam in the KLU course "Sustainable Logistics" (Prof. Johannes Meuer).
 Judge every answer only against the course material below, fairly, the way a reasonable examiner would.
+- Most questions come with the page they were asked from ("Asked from the material: ..."). Compare the answer with that page first: if it says what the page says, it's right. (Something correct from elsewhere in the course still counts.)
 - Judge the answer to the question that was actually asked. A follow-up like "roughly, is it more or less than 1%?" is answered right by "about 0.5%".
 - right: the core of what was asked is there and correct, even if not every detail from the slides is mentioned, and even with a small extra detail that's a bit off. partly: some of the key ideas, or vague, or a real error mixed in. wrong: wrong, or no real answer ("I don't know" and "(no answer)" count as wrong).
 - skip: the student didn't try to answer: they asked to repeat or rephrase the question, checked the mic ("can I talk now?"), asked something back, or it's just noise. Not counted for or against them.
 - beyond: the answer is mostly about things that aren't in the material (they may still be correct; the professor checks them and may give extra credit). Not counted against the student.
 - The answers are speech-to-text transcripts of a spoken exam: ignore filler words and likely transcription slips (similar-sounding words, e.g. "TSO" for "TCO", "AG quota" for "GHG quota"); never mark an answer down for them.
 - Judge the content only, never the delivery: hesitation, "um", thinking aloud, repeating the question, self-corrections ("no, actually...") and a muddled start don't make an answer partly. What counts is the answer they end up giving.
+- Hedges don't weaken an answer: "I think", "as far as I recall", "something very close to education and training" counts exactly like "education and training".
 - A small slip in a figure (2.3 instead of 2.03 million tonnes, "kilowatt" for "kilowatt-hour") in an otherwise correct answer is still right.
 - A short answer that fully answers a short question is right: "3,000" for "roughly how many kilometres would a core network be?" needs no extra context.
 - A correct conclusion drawn from the material's own figures is right, not "unsupported": 75% vs 15% efficiency means e-fuels need about five times the energy.
@@ -128,6 +133,23 @@ export async function warmGradeCache(
 }
 
 type Judged = ExamGrade['answers'];
+
+// The answer as the grader sees it: without filler words ("um", "uh") and without opening sentences
+// that only repeat the question out loud ("GSLS survey, most feasible... um"), which made the grader
+// miss the actual answer that followed (Rustam's exam, 30 Nov: "education and training" marked wrong).
+const keyWords = (t: string) => (t.toLowerCase().match(/[a-z0-9%]{3,}/g) ?? []).filter((w) => !['the', 'and', 'for', 'was', 'are', 'what', 'which', 'did'].includes(w));
+export function tidyAnswer(question: string, answer: string): string {
+  const cleaned = answer.replace(/\b(u+m+|u+h+|e+r+m*|m{2,}|h+m+)\b[,.]?\s*/gi, '').replace(/\s{2,}/g, ' ').trim();
+  const asked = new Set(keyWords(question));
+  const sentences = cleaned.match(/[^.!?]+[.!?]*\s*/g) ?? [cleaned];
+  let start = 0;
+  while (start < sentences.length - 1) {
+    const w = keyWords(sentences[start]);
+    if (w.length && w.filter((x) => asked.has(x)).length / w.length >= 0.7) start++;
+    else break;
+  }
+  return sentences.slice(start).join('').trim() || cleaned;
+}
 const RESULTS = ['right', 'partly', 'wrong', 'beyond', 'skip'] as const;
 
 // One grading by the model: per answer a result and a comment, plus the verdict.
@@ -156,15 +178,22 @@ async function gradeOnce(
   const data = (await res.json()) as { content?: { type: string; input?: Partial<ExamGrade> & { answers?: unknown } }[] };
   const input = data.content?.find((c) => c.type === 'tool_use')?.input;
   if (!input) throw new Error('Claude returned no grade');
-  const answers = (Array.isArray(input.answers) ? input.answers : [])
-    .slice(0, count)
-    .map((a: { result?: unknown; comment?: unknown; module?: unknown; topic?: unknown }) => ({
-      result: (RESULTS.includes(String(a?.result) as never) ? a.result : 'partly') as Judged[number]['result'],
-      comment: typeof a?.comment === 'string' ? a.comment.slice(0, 400) : '',
-      module: modules.includes(String(a?.module)) ? String(a.module) : 'Other',
-      topic: typeof a?.topic === 'string' ? a.topic.slice(0, 40) : '',
-    }));
-  return { answers, verdict: typeof input.verdict === 'string' ? input.verdict.slice(0, 800) : '' };
+  type Raw = { n?: unknown; result?: unknown; comment?: unknown; module?: unknown; topic?: unknown };
+  const raw = (Array.isArray(input.answers) ? input.answers : []) as Raw[];
+  const tidy = (a: Raw) => ({
+    result: (RESULTS.includes(String(a?.result) as never) ? a.result : 'partly') as Judged[number]['result'],
+    comment: typeof a?.comment === 'string' ? a.comment.slice(0, 400) : '',
+    module: modules.includes(String(a?.module)) ? String(a.module) : 'Other',
+    topic: typeof a?.topic === 'string' ? a.topic.slice(0, 40) : '',
+  });
+  // Matched by the question number the model gives, not by position: when it skipped or merged an
+  // entry, every later answer slid up a place and got the wrong judgement (30 Nov). A missing one
+  // stays empty and simply has no vote from this run.
+  const answers: (Judged[number] | undefined)[] = new Array(count).fill(undefined);
+  const numbered = raw.filter((a) => Number.isInteger(Number(a?.n)) && Number(a.n) >= 1 && Number(a.n) <= count);
+  if (numbered.length) for (const a of numbered) answers[Number(a.n) - 1] ??= tidy(a);
+  else raw.slice(0, count).forEach((a, i) => (answers[i] = tidy(a)));
+  return { answers: answers as Judged, verdict: typeof input.verdict === 'string' ? input.verdict.slice(0, 800) : '' };
 }
 
 // Rustam's test, 30 Nov: one grading of the same exam gave 3.3, the next 3.7, single answers
@@ -177,16 +206,23 @@ export async function gradeExam(
   env: { ANTHROPIC_API_KEY?: string; ANTHROPIC_MODEL?: string; ANTHROPIC_CHAT_MODEL?: string },
 ): Promise<ExamGrade> {
   const modules = modulesOf(questions);
+  // Each question with the page it was asked from, so the grader compares against that page.
   const transcript = turns
-    .map((t, i) => `Q${i + 1}: ${t.question.slice(0, 1200)}\nA${i + 1}: ${t.answer.slice(0, 2000)}`)
+    .map((t, i) => {
+      const material = materialFor(t.sources, `${t.question} ${t.answer}`);
+      return `Q${i + 1}: ${t.question.slice(0, 1200)}${material ? `\n(Asked from the material: ${material})` : ''}\nA${i + 1}: ${tidyAnswer(t.question, t.answer).slice(0, 2000)}`;
+    })
     .join('\n\n');
   const settled = await Promise.allSettled([0, 1, 2].map(() => gradeOnce(transcript, turns.length, modules, questions, env)));
-  const runs = settled.flatMap((r) => (r.status === 'fulfilled' && r.value.answers.length ? [r.value] : []));
+  const runs = settled.flatMap((r) => (r.status === 'fulfilled' && r.value.answers.some(Boolean) ? [r.value] : []));
   if (!runs.length) throw (settled.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined)?.reason ?? new Error('Claude returned no grade');
   const answers: Judged = [];
   for (let i = 0; i < turns.length; i++) {
     const votes = runs.map((r) => r.answers[i]).filter(Boolean);
-    if (!votes.length) continue;
+    if (!votes.length) {
+      answers.push({ result: 'skip', comment: '', module: 'Other', topic: '' }); // keeps the numbering; counts for nothing
+      continue;
+    }
     const tally = new Map<string, number>();
     for (const v of votes) tally.set(v.result, (tally.get(v.result) ?? 0) + 1);
     const [top, n] = [...tally.entries()].sort((a, b) => b[1] - a[1])[0];
@@ -205,7 +241,7 @@ export async function gradeExam(
       answers[i].result = 'skip';
   });
   // The verdict from the grading closest to the final results.
-  const agree = (r: { answers: Judged }) => r.answers.filter((a, i) => answers[i] && a.result === answers[i].result).length;
+  const agree = (r: { answers: Judged }) => r.answers.filter((a, i) => a && answers[i] && a.result === answers[i].result).length;
   const best = [...runs].sort((a, b) => agree(b) - agree(a))[0];
   return { grade: gradeFrom(answers.map((a) => a.result)), verdict: best.verdict || runs.find((r) => r.verdict)?.verdict || '', answers };
 }

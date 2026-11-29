@@ -165,7 +165,7 @@ export function closingOnly(text: string): string {
   return saysOver && kept ? kept : `${kept ? `${kept} ` : ''}That’s the end of the exam. Thank you, your summary is on the screen now.`;
 }
 
-const SOURCE_RE = /^((S\d+|MAN|TEC|FRA|SOV|Elkington 2018) p\d+(, p\d+)*|Video \d+|GSLS interview)$/;
+export const SOURCE_RE = /^((S\d+|MAN|TEC|FRA|SOV|Elkington 2018) p\d+(, p\d+)*|Video \d+|GSLS interview)$/;
 
 // The whole course in one text block. Built once per Worker instance, and the same for every
 // student, so Claude can cache it (cheaper and faster after the first message).

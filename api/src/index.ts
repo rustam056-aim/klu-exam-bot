@@ -5,7 +5,7 @@ import videos from '../data/questions_videos_2026.json';
 import readings from '../data/questions_readings_2026.json';
 import s3guests from '../data/questions_s3_guests_2026.json'; // Session 3, guest lectures, GSLS interview
 import videoTimes from '../data/video_times_2026.json'; // where in Alan's lecture each answer comes up (seconds)
-import { chatWithClaude, cleanTurns, warmChatCache } from './chat';
+import { SOURCE_RE, chatWithClaude, cleanTurns, warmChatCache } from './chat';
 import { allow, everyoneLimited } from './usage';
 import { gradeExam, warmGradeCache } from './exam';
 import { withRetry } from './retry';
@@ -814,7 +814,12 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
       const body = (await req.json().catch(() => null)) as { turns?: unknown } | null;
       const turns = (Array.isArray(body?.turns) ? body!.turns : [])
         .filter((t): t is ExamTurnIn => typeof (t as ExamTurnIn)?.question === 'string' && typeof (t as ExamTurnIn)?.answer === 'string')
-        .slice(0, 60);
+        .slice(0, 60)
+        .map((t) => ({
+          question: t.question,
+          answer: t.answer,
+          sources: Array.isArray(t.sources) ? t.sources.filter((x): x is string => typeof x === 'string' && SOURCE_RE.test(x)).slice(0, 2) : undefined,
+        }));
       if (turns.length === 0) return json({ error: 'no answers' }, 400);
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'not set up' }, 503);
       if (!(await allow(env, req, 'practice', 5))) return limited(req, 'practice');

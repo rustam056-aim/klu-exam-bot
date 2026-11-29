@@ -394,16 +394,19 @@ export function ChatView({
     if (!mounted.current || now.current.view !== 'call') return
     if (now.current.examPhase === 'running') {
       // Exam: he has just finished asking; the clock for "time before answering" starts now.
-      const question = [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && !m.local)?.text
+      const asked = [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && !m.local)
+      const question = asked?.text
+      const sources = asked?.sources?.length ? asked.sources : undefined // the slides it was asked from, for the grader
       const turns = examRecord.current.turns
       const last = turns[turns.length - 1]
       if (question && last && !last.answer) {
         // Asked again or rephrased ("please repeat", "can you simplify the question?", "can I talk
         // now?"): still the same question, with the rephrased wording; the clock starts again.
         last.question = question
+        last.sources = sources ?? last.sources
         last.askedAt = Date.now()
         last.firstSpeechAt = undefined
-      } else if (question) turns.push({ question, askedAt: Date.now() })
+      } else if (question) turns.push({ question, sources, askedAt: Date.now() })
     }
     if (liveRef.current.on) chime()
     // He asked a question (not just the greeting): if nothing comes, he checks in, then moves on.
@@ -718,11 +721,12 @@ export function ChatView({
     }
     if (now.current.examPhase === 'running' && !meta && !intro && !asksAboutQuestion(said)) {
       const turns = examRecord.current.turns
-      const asked = [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && !m.local)?.text
+      const askedMsg = [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && !m.local)
+      const asked = askedMsg?.text
       let last = turns[turns.length - 1]
       // Cut in before he finished asking: the question still counts (no thinking time then).
       if (asked && (!last || last.question !== asked)) {
-        last = { question: asked, askedAt: Date.now() }
+        last = { question: asked, sources: askedMsg?.sources?.length ? askedMsg.sources : undefined, askedAt: Date.now() }
         turns.push(last)
       }
       // Two things said to one question count as one answer.

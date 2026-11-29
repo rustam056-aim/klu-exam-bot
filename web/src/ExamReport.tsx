@@ -8,6 +8,7 @@ import { TrialForm } from './TrialForm'
 // to answer, what they said, and how it went (as judged against the course material).
 export type ExamTurn = {
   question: string
+  sources?: string[] // the slides/videos it was asked from ("S1 p28"), so the grader can compare with that page
   askedAt: number // when he finished asking (ms)
   firstSpeechAt?: number // when the student started to answer
   answer?: string
@@ -106,7 +107,7 @@ export function ExamReport({
     if (!answered.length) return
     let gone = false
     api
-      .examGrade(answered.map((t) => ({ question: t.question, answer: t.answer ?? '' })))
+      .examGrade(answered.map((t) => ({ question: t.question, answer: t.answer ?? '', sources: t.sources })))
       .then((g) => {
         if (!gone) {
           setGrade(g)

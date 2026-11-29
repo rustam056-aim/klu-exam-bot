@@ -38,7 +38,7 @@ export const api = {
   },
 
   // After the practice oral exam: a practice grade and a comment per answer.
-  examGrade: async (turns: { question: string; answer: string }[]): Promise<ExamGradeReply> => {
+  examGrade: async (turns: { question: string; answer: string; sources?: string[] }[]): Promise<ExamGradeReply> => {
     const res = await fetch('/api/exam/grade', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...accessHeaders() },
