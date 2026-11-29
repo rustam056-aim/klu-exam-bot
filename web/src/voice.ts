@@ -39,6 +39,31 @@ export function onSpeakingChange(listener: Listener): () => void {
 // without watching the screen.
 let tones: AudioContext | null = null
 
+// One minute left in the oral exam: a soft two-note bell, lower and longer than the "your turn" chime.
+export function warnTone() {
+  try {
+    if (!tones || tones.state !== 'running') return
+    const t = tones.currentTime
+    for (const [freq, at] of [
+      [784, 0],
+      [587, 0.32],
+    ]) {
+      const osc = tones.createOscillator()
+      const gain = tones.createGain()
+      osc.type = 'sine'
+      osc.frequency.value = freq
+      gain.gain.setValueAtTime(0.0001, t + at)
+      gain.gain.exponentialRampToValueAtTime(0.07, t + at + 0.03)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.45)
+      osc.connect(gain).connect(tones.destination)
+      osc.start(t + at)
+      osc.stop(t + at + 0.5)
+    }
+  } catch {
+    /* no sound cue on this browser */
+  }
+}
+
 export function chime() {
   try {
     if (!tones || tones.state !== 'running') return

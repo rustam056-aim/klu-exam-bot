@@ -13,7 +13,31 @@ export type ExamGrade = {
   answers: { result: 'right' | 'partly' | 'wrong' | 'beyond' | 'skip'; comment: string; module: string; topic: string }[];
 };
 
-const GRADES = [1.0, 1.3, 1.7, 2.0, 2.3, 2.7, 3.0, 3.3, 3.7, 4.0, 5.0];
+// The practice grade comes from the per-answer judgments, on a fixed scale (Rustam's test, 29 Nov:
+// the AI picked 5.0 for 3 right, 6 partly, 3 wrong). Points: right 1, partly 0.5, wrong 0 ("I don't
+// know" and silence count as wrong); "skip" and "beyond" don't count either way. Share of points
+// -> grade, the usual German university steps with 50% = 4.0 (pass). With fewer than 4 judged
+// answers the best grade is 3.0 (too little to show more). Prof. Meuer's own scale can replace this.
+const SCALE: [number, number][] = [
+  [0.95, 1.0],
+  [0.9, 1.3],
+  [0.85, 1.7],
+  [0.8, 2.0],
+  [0.75, 2.3],
+  [0.7, 2.7],
+  [0.65, 3.0],
+  [0.6, 3.3],
+  [0.55, 3.7],
+  [0.5, 4.0],
+];
+export function gradeFrom(results: string[]): number {
+  const judged = results.filter((r) => r === 'right' || r === 'partly' || r === 'wrong');
+  if (!judged.length) return 5.0;
+  const points = judged.reduce((n, r) => n + (r === 'right' ? 1 : r === 'partly' ? 0.5 : 0), 0);
+  const share = points / judged.length;
+  const grade = SCALE.find(([min]) => share >= min - 1e-9)?.[1] ?? 5.0;
+  return judged.length < 4 ? Math.max(grade, 3.0) : grade;
+}
 
 // The course modules ("Session 2", "Guest lecture: MAN (eTrucks)", ...), so the class overview can
 // show where students struggle.
@@ -45,27 +69,24 @@ const gradeTool = (modules: string[]) => ({
           required: ['result', 'comment', 'module', 'topic'],
         },
       },
-      grade: {
-        type: 'number',
-        enum: GRADES,
-        description: 'Practice grade on the German scale: 1.0 excellent ... 4.0 just passed, 5.0 failed.',
-      },
       verdict: {
         type: 'string',
-        description: 'Two or three sentences to the student, in the first person as the professor: overall impression and what to review.',
+        description: 'Two or three sentences to the student, in the first person as the professor: overall impression and what to review. No grade and no pass/fail (the app shows the grade).',
       },
     },
-    required: ['answers', 'grade', 'verdict'],
+    required: ['answers', 'verdict'],
   },
 });
 
 const RUBRIC = `You grade a PRACTICE oral exam in the KLU course "Sustainable Logistics" (Prof. Johannes Meuer).
-Judge every answer only against the course material below. Be fair but realistic: students tend to think they know more than they do.
-- right: the key ideas from the material are there and correct. partly: some of it, or vague. wrong: wrong or no real answer ("I don't know" counts as wrong).
-- skip: the student didn't try to answer: they asked to repeat or rephrase the question, asked something back, or it's just noise. Not counted for or against them.
-- beyond: the answer is mostly about things that aren't in the material (they may still be correct; the professor checks them and may give extra credit). Don't count these against the student.
-- The grade (German scale) reflects the whole exam: how many questions were answered well, depth in follow-ups, precision with facts (ranges, rankings and what matters most count; exact figures are not expected). Very short exams with few answers can't get a top grade.
-- The verdict is spoken by the professor to the student ("you", first person "my lectures"), clearly a practice estimate.`;
+Judge every answer only against the course material below, fairly, the way a reasonable examiner would.
+- Judge the answer to the question that was actually asked. A follow-up like "roughly, is it more or less than 1%?" is answered right by "about 0.5%".
+- right: the core of what was asked is there and correct, even if not every detail from the slides is mentioned, and even with a small extra detail that's a bit off. partly: some of the key ideas, or vague, or a real error mixed in. wrong: wrong, or no real answer ("I don't know" and "(no answer)" count as wrong).
+- skip: the student didn't try to answer: they asked to repeat or rephrase the question, checked the mic ("can I talk now?"), asked something back, or it's just noise. Not counted for or against them.
+- beyond: the answer is mostly about things that aren't in the material (they may still be correct; the professor checks them and may give extra credit). Not counted against the student.
+- The answers are speech-to-text transcripts of a spoken exam: ignore filler words and likely transcription slips (similar-sounding words, e.g. "TSO" for "TCO", "AG quota" for "GHG quota"); never mark an answer down for them.
+- Ranges, rankings and what matters most count; exact figures are not expected.
+- The verdict is spoken by the professor to the student ("you", first person "my lectures"): what went well and what to review. It's a practice estimate. Don't mention a grade, a number or pass/fail: the app works out the grade from your judgments and shows it.`;
 
 // The cached part of the grading request (the rubric, the tool and the whole course), shared with
 // the warm-up so both hit the same cache.
@@ -126,7 +147,6 @@ export async function gradeExam(
   const data = (await res.json()) as { content?: { type: string; input?: Partial<ExamGrade> & { answers?: unknown } }[] };
   const input = data.content?.find((c) => c.type === 'tool_use')?.input;
   if (!input) throw new Error('Claude returned no grade');
-  const nearest = (g: number) => GRADES.reduce((a, b) => (Math.abs(b - g) < Math.abs(a - g) ? b : a));
   const answers = (Array.isArray(input.answers) ? input.answers : [])
     .slice(0, turns.length)
     .map((a: { result?: unknown; comment?: unknown; module?: unknown; topic?: unknown }) => ({
@@ -136,7 +156,7 @@ export async function gradeExam(
       topic: typeof a?.topic === 'string' ? a.topic.slice(0, 40) : '',
     }));
   return {
-    grade: nearest(Number(input.grade) || 5),
+    grade: gradeFrom(answers.map((a) => a.result)),
     verdict: typeof input.verdict === 'string' ? input.verdict.slice(0, 800) : '',
     answers,
   };

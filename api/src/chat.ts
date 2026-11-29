@@ -152,10 +152,12 @@ export type ChatCheck = { result: 'right' | 'partly' | 'wrong'; session?: number
 const WRAP_UP = `(Please wrap up our conversation now. In 3 or 4 spoken sentences: what we covered, what I seemed unsure about, and what I should look at again. If I answered questions from you, add your practice estimate of how I did. In "sources", list up to four slides or lectures worth rereading.)`;
 
 // Added to the student's last message when the exam time is up.
-const TIME_UP = `(The exam time is up. Close the exam now in two short sentences: thank me, say the exam is over and that my summary is on the screen. Don't ask me anything.)`;
+const TIME_UP = `(The exam time is up. Close the exam now in two short sentences, like "Thank you, that's our time for today. You can see your results on the screen now." Don't ask me anything.)`;
 
 // The closing reply of the timed exam must not ask anything (the summary opens right after it):
 // drop any question and make sure it says the exam is over.
+const EXAM_CLOSING = 'Thank you, that’s our time for today. You can see your results on the screen now.';
+
 export function closingOnly(text: string): string {
   const sentences = text.match(/[^.!?]+[.!?]+["”]?\s*/g) ?? [text];
   const kept = sentences.filter((x) => !/\?["”]?\s*$/.test(x)).join('').trim();
@@ -412,6 +414,24 @@ export function freshOpening(text: string, recentKeys: (string | null)[], exam: 
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
+// The oral exam: the short acknowledgement ("Okay, good.", "Mhm, okay.") is the only feedback. Haiku
+// still sometimes adds a sentence that judges or corrects the answer ("That's the right size",
+// "Not quite, ten percent is far too high"), so those sentences are taken out here. Questions are
+// never touched; if the opening sentence goes, a plain "Okay." takes its place.
+const FEEDBACK_RE =
+  /\b(not quite|(far |much |way )?too (high|low|much|little|big|small)|far off|exactly|spot on|correct(ly)?|incorrect|wrong|right (size|figure|idea|answer|track|direction|order|number|ballpark|point)|that'?s (right|correct|true|it|the key|the main|a (good|fair|key|great))|you('ve| have)? (got|nailed|covered|named|missed|forgot)|you (said|mentioned)|your (answer|point|figure|estimate|number)|good point|key point|well done|great answer|excellent|(higher|lower|more|less) than (in )?(my|the) slides?|the slides? (says?|gives?|shows?)|(point|answer) is fair|(a bit|a little|quite|rather|much|far|way|well) (too )?(high|low|higher|lower|under|over|below|above|smaller|bigger|larger)|(is|are|was|were) (high|low) for)\b/i;
+const isQuestion = (sentence: string) => /\?["”]?\s*$/.test(sentence);
+export function plainAck(sentence: string): string {
+  return !isQuestion(sentence) && FEEDBACK_RE.test(sentence) ? 'Okay.' : sentence;
+}
+export function withoutFeedback(text: string): string {
+  const sentences = text.match(/[^.!?]+[.!?]+["”]?\s*/g) ?? [text];
+  const kept = sentences.filter((x) => isQuestion(x) || !FEEDBACK_RE.test(x));
+  if (kept.length === sentences.length) return text;
+  const out = kept.join('').trim();
+  return kept[0] === sentences[0] ? out : `Okay. ${out}`.trim();
+}
+
 // How his recent replies started ("Good", "No problem"), so he doesn't open the same way again.
 // The model can't reliably keep track of this itself, so the server lists them for it.
 export function recentOpeners(turns: ChatTurn[]): string[] {
@@ -501,22 +521,23 @@ function examNotes(exam: ExamInfo, first = false): string {
   if (exam.ending) {
     return `
 # ORAL EXAM: TIME IS UP
-This reply ENDS the exam; the summary opens on the student's screen right after it, so they can't answer anything any more. Close the exam in two short sentences: thank the student, say the exam is over and that their summary is on the screen. Don't comment on their last answer ("solid answer" is a verdict too). NO question of any kind (not even "how did that feel?"), no new topic, no verdict, no right answers. Still fill "check" if their last message answered your question.`;
+This reply ENDS the exam; the summary opens on the student's screen right after it, so they can't answer anything any more. Close the exam in two short sentences, like "Thank you, that's our time for today. You can see your results on the screen now." (a short acknowledgement of their last answer may come first: "Okay, thank you."). Don't comment on their last answer ("solid answer" is a verdict too). NO question of any kind (not even "how did that feel?"), no new topic, no verdict, no right answers. Still fill "check" if their last message answered your question.`;
   }
   return `
 # ORAL EXAM MODE (this overrides the quiz rules above)
 This is a timed practice oral exam of about ${exam.totalMinutes ?? 15} minutes. Minutes left: ${Math.max(0, Math.round(exam.minutesLeft))}.
 - You are the examiner. One question at a time. Cover as many different topics as the time allows, about 3 minutes per topic: a main question, then one or two follow-ups that dig deeper (why, how, an example, a link to another part of the course). Take the topics from NEXT NEW TOPIC and its list, never your own favourites.
-- Stay neutral the whole exam, exactly like a real examiner. Never say whether an answer was right or wrong: no "right", "correct", "exactly", "spot on", "good", "that's the answer", "you're right", "not quite", "I'd push back". Never correct the student, never repeat their answer back, and never add facts, numbers or explanations of your own, not even in passing ("so your trucks fit there", "the slide gives 9 to 10%"). Your reaction is one neutral word or two ("Okay.", "Thank you.", "Mhm.", "I see.", "Alright."), then straight to the next question. This holds when the answer is perfect and when it's wrong.
+- After each answer, react like a friendly real examiner with ONE short acknowledgement (two to six words) that fits how it went, then ask the next question. Strong answer: "Good, thank you.", "Okay, good.", "Good." Partial or vague: "Okay, I see.", "Mhm, okay.", "Alright, thank you." Weak, or "I don't know": "Okay, let's leave that there.", "That's fine, let's move on." Vary it.
+- That acknowledgement is the ONLY feedback during the exam. Say nothing else about their answer: not that it was right or what was good ("you've got the size right", "that's the key point", "exactly", "spot on", "correct"), not what was wrong or missing ("ten percent is higher than my slides", "not quite", "you missed..."), no correcting, no repeating their answer back. And add no facts, numbers or explanations of your own, not even in passing or as a lead-in to the next question ("Alan McKinnon says air cargo is ten times...", "the slide gives 9 to 10%"); the next question may name its topic, nothing more.
 - If they struggle, give a small hint inside a follow-up question. If they say they didn't understand or ask you to rephrase, say it once more, more simply, keeping exactly the same question (plain "please repeat" is handled by the app, which replays your words). If they still can't answer after that, say "That's fine, let's move on." and start a new topic.
 - If the student asks to skip this topic or to move on to another one ("can we do another topic?", "I'd rather skip this one"), that's fine: say "Sure, let's move on." and ask a main question on a new topic from NEXT NEW TOPIC. Don't ask why and don't comment on it.
 - If they bring in something that isn't in the course material, say briefly that it goes beyond the lectures and that you'll check it afterwards.
-- EVERY reply ends with a question. With 2 minutes or less left, finish the current topic with follow-ups but don't start a new one.
+- EVERY reply ends with a question. With 2 minutes or less left, finish the current topic with follow-ups but don't start a new one; with 1 minute or less, ask only one short follow-up.
 - Never end the exam yourself and never give a verdict, a grade or a summary: the app ends the exam when the time is up and shows the summary. There is no fixed number of topics; keep asking until then.
 - Fill "check" for every answer to your questions: it's recorded for the summary, the student doesn't see it during the exam.
 ${
     exam.intro === 'feeling'
-      ? `- THIS IS YOUR FIRST REPLY, still before the exam (the clock isn't running). The student has heard the welcome, which ended with "How are you feeling today?"; their message is the answer ("(no answer)" if they said nothing). React in one short, warm sentence. If they don't feel well, say that's completely fine: they can stop the exam at any time just by telling you, or stop right now if they'd rather. Then ask only: "Do you have any questions before we start?" No exam question yet, don't welcome them again, and don't say "let's begin".\n`
+      ? `- THIS IS YOUR FIRST REPLY, still before the exam (the clock isn't running). The student has heard the welcome, which ended with "How are you feeling today?"; their message is the answer (if they said nothing, the message says so: then don't comment on it). React in one short, warm sentence. If they don't feel well, say that's completely fine: they can stop the exam at any time just by telling you, or stop right now if they'd rather. Then ask only: "Do you have any questions before we start?" No exam question yet, don't welcome them again, and don't say "let's begin".\n`
       : exam.intro === 'questions' || (first && !exam.intro)
         ? `- THE EXAM STARTS WITH THIS REPLY. The student was asked whether they have any questions before the start; their message is the answer (or "no questions"). If they asked something about how the exam works, answer it in one short sentence. Don't welcome them again and don't say "let's begin" or "let's get started". Then ask the first question: medium level and fairly broad, a big idea of the course that gets them talking (e.g. what makes logistics sustainable, or the main ways to cut its emissions), taken from or close to NEXT NEW TOPIC, not a narrow detail or a number from one slide. Then go harder or easier depending on the answer, as in "How I ask questions".\n`
         : ''
@@ -606,7 +627,9 @@ export async function chatWithClaude(
     .slice(-2)
     .map((t) => openerKey(t.content));
   const fresh = (t: string) => freshOpening(t, lastKeys, !!extra.exam);
-  const streaming = !!onFirst;
+  const streaming = !!onFirst && !extra.exam?.ending; // the closing line is fixed: nothing to stream
+  // A reply to an exam answer (not the welcome steps, not the closing): only a short acknowledgement as feedback.
+  const examAnswer = !!extra.exam && !extra.exam.ending && !extra.exam.intro;
   let used = chosen;
   // A busy moment at Anthropic (429/5xx/529): wait a little and try again, up to 4 times.
   let res = await withRetry(() => request(used, streaming), 'Chat: Claude', 4);
@@ -623,7 +646,7 @@ export async function chatWithClaude(
   let input: ToolInput | undefined;
   if (streaming) {
     const streamed = await readStream(res, (sentence) => {
-      first = fresh(sentence);
+      first = fresh(examAnswer ? plainAck(sentence) : sentence);
       onFirst!(first);
     }).catch((err) => {
       console.log('Chat: stream failed', String(err));
@@ -651,8 +674,10 @@ export async function chatWithClaude(
       input = data.content?.find((c) => c.type === 'tool_use')?.input;
     }
   }
-  let reply = fresh(spoken(typeof input?.text === 'string' ? input.text : ''));
-  if (extra.exam?.ending && reply) reply = closingOnly(reply);
+  const said = spoken(typeof input?.text === 'string' ? input.text : '');
+  let reply = fresh(examAnswer ? withoutFeedback(said) : said);
+  // Time is up: always the same short closing (the model's reply still records the last answer).
+  if (extra.exam?.ending) reply = EXAM_CLOSING;
   if (!reply) throw new Error(first ? 'Claude stream broke off' : 'Claude returned no reply');
   const sources = (Array.isArray(input?.sources) ? input!.sources : [])
     .filter((s): s is string => typeof s === 'string')

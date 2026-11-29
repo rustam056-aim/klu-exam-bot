@@ -13,6 +13,7 @@ import { avatarEnabled, avatarFailNote, onAvatarChange, readyToGreet } from './t
 import { Tutor } from './Tutor'
 import { clock, useRecorder } from './useRecorder'
 import { soundsLikeEcho, useLiveMic, wantsHimToGoOn, wantsRepeat } from './liveMic'
+import { asksAboutQuestion, asksIfHeard, looksUnfinished } from './answerCues'
 import { SessionStats } from './sessionStats'
 import {
   chime,
@@ -24,6 +25,7 @@ import {
   stopSpeaking,
   transcribe,
   unlockAudio,
+  warnTone,
 } from './voice'
 import type { ChatMessage, ChatSeed } from './types'
 
@@ -109,6 +111,8 @@ const NUDGES = [
   'Are you still there? No rush. If you don’t know, that’s fine, just say so and I’ll explain.',
 ]
 const pickOne = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]
+// "Can I talk now?" (answerCues asksIfHeard): answered by the app, not the AI.
+const HEARD_LINES = ['Yes, I can hear you. Go ahead.', 'Yes, I’m listening. Go ahead whenever you’re ready.']
 // ...then, if still nothing comes, this goes to the AI (not shown; the chat shows "(no answer)").
 const SILENT_IN_EXAM =
   '(The student stayed silent and didn’t answer this question. Count it as "I don’t know": say one short neutral sentence, then ask the next question, on a different topic.)'
@@ -285,6 +289,7 @@ export function ChatView({
     onSpeechStart: () => {
       if (introPlaying.current) return // that's the welcome video, not the student
       lastSpeechAt.current = Date.now()
+      window.clearTimeout(heldTimer.current) // going on after a thinking pause: wait for the rest
       setNote(null)
       // Exam: how long the student took before starting to answer.
       const last = examRecord.current.turns[examRecord.current.turns.length - 1]
@@ -297,6 +302,7 @@ export function ChatView({
     onFalseStart: () => {
       if (pausedForStudent.current) resumeSpeaking()
       pausedForStudent.current = false
+      if (heldText.current) armHeldSend()
     },
     onUtterance: (wav) => {
       if (!introPlaying.current) void heard(wav)
@@ -341,11 +347,34 @@ export function ChatView({
       }
       if (wasPaused) resumeSpeaking()
       liveRef.current.mute(false)
+      if (heldText.current) armHeldSend()
       return
     }
     if (wasPaused && wantsHimToGoOn(text)) {
       // "Sorry, go on": he picks up exactly where he stopped.
       resumeSpeaking()
+      liveRef.current.mute(false)
+      return
+    }
+    // A pause to think cut the answer in two: join it with what came before.
+    if (heldText.current) {
+      text = `${heldText.current} ${text}`
+      heldText.current = ''
+      window.clearTimeout(heldTimer.current)
+    }
+    // "Can I talk now?": yes, go ahead (not sent to the AI, not an exam answer).
+    if (!busyRef.current && asksIfHeard(text)) {
+      stopSpeaking()
+      const line = pickOne(HEARD_LINES)
+      setMessages((m) => [...m, { role: 'user', local: true, text }, { role: 'assistant', local: true, text: line }])
+      liveRef.current.mute(false)
+      if (await say(line)) yourTurn()
+      return
+    }
+    // Sounds unfinished ("it should be around, um"): wait a moment for the rest before sending.
+    if (!wasOverHim && !busyRef.current && looksUnfinished(text) && text.split(/\s+/).length < 80) {
+      heldText.current = text
+      armHeldSend()
       liveRef.current.mute(false)
       return
     }
@@ -369,6 +398,24 @@ export function ChatView({
     await send(text, true)
   }
 
+  // An answer that sounded unfinished: if nothing more comes within 3.5 s, it's sent as it is.
+  const heldText = useRef('')
+  const heldTimer = useRef(0)
+  function armHeldSend() {
+    window.clearTimeout(heldTimer.current)
+    heldTimer.current = window.setTimeout(function check() {
+      if (!mounted.current || !heldText.current) return
+      if (liveRef.current.state === 'hearing' || transcribingRef.current) {
+        heldTimer.current = window.setTimeout(check, 1000)
+        return
+      }
+      const text = heldText.current
+      heldText.current = ''
+      if (busyRef.current) pending.current = text
+      else void send(text, true)
+    }, 3500)
+  }
+
   // Something the student said while his reply was still coming in.
   function sendPending() {
     const text = pending.current
@@ -384,11 +431,13 @@ export function ChatView({
       const question = [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && !m.local)?.text
       const turns = examRecord.current.turns
       const last = turns[turns.length - 1]
-      if (question && last && last.question === question && !last.answer) {
-        last.askedAt = Date.now() // repeated: the clock starts again
-        last.firstSpeechAt = undefined // ("please repeat" isn't the answer)
-      }
-      else if (question) turns.push({ question, askedAt: Date.now() })
+      if (question && last && !last.answer) {
+        // Asked again or rephrased ("please repeat", "can you simplify the question?", "can I talk
+        // now?"): still the same question, with the rephrased wording; the clock starts again.
+        last.question = question
+        last.askedAt = Date.now()
+        last.firstSpeechAt = undefined
+      } else if (question) turns.push({ question, askedAt: Date.now() })
     }
     if (liveRef.current.on) chime()
     // He asked a question (not just the greeting): if nothing comes, he checks in, then moves on.
@@ -408,10 +457,10 @@ export function ChatView({
     window.clearTimeout(silenceTimer.current)
     silenceTimer.current = window.setTimeout(function check() {
       if (!mounted.current || now.current.view !== 'call' || !liveRef.current.on) return
-      if (examStage.current !== null || pausedAt.current !== null || endCardRef.current) return
+      if (examStage.current !== null || pausedAt.current !== null || endCardRef.current || timeUp.current) return
       if (now.current.examPhase === 'closing' || now.current.examPhase === 'done') return
       const recent = Date.now() - lastSpeechAt.current < 5000
-      if (busyRef.current || speakingRef.current || transcribingRef.current || liveRef.current.state === 'hearing' || recent) {
+      if (busyRef.current || speakingRef.current || transcribingRef.current || liveRef.current.state === 'hearing' || recent || heldText.current) {
         silenceTimer.current = window.setTimeout(check, 3000)
         return
       }
@@ -487,6 +536,9 @@ export function ChatView({
 
   async function ask(history: ChatMessage[], speakIt: boolean, wrapUp = false, intro?: 'feeling' | 'questions') {
     const examNow = now.current.examPhase === 'running' && !wrapUp
+    // Less than 45 s left when the student finishes an answer: no time for another question, so
+    // his reply closes the exam ("Thank you, that's our time...").
+    if (examNow && examEndsAt.current && pausedAt.current === null && examEndsAt.current - Date.now() < 45_000) timeUp.current = true
     const ending = examNow && timeUp.current
     if (ending) setExamPhase('closing')
     const examInfo = examNow
@@ -680,6 +732,8 @@ export function ChatView({
     stopSpeaking()
     window.clearTimeout(introTimer.current)
     window.clearTimeout(silenceTimer.current)
+    window.clearTimeout(heldTimer.current)
+    heldText.current = ''
     // Back from a break: the clock runs again, and he asks his question again.
     if (pausedAt.current !== null && !meta) {
       resumeExam()
@@ -694,7 +748,7 @@ export function ChatView({
       examStage.current = null
       startExamClock()
     }
-    if (now.current.examPhase === 'running' && !meta && !intro) {
+    if (now.current.examPhase === 'running' && !meta && !intro && !asksAboutQuestion(said)) {
       const turns = examRecord.current.turns
       const asked = [...messagesRef.current].reverse().find((m) => m.role === 'assistant' && !m.local)?.text
       let last = turns[turns.length - 1]
@@ -765,6 +819,8 @@ export function ChatView({
         })
     }
     // Hands-free: the mic goes on right away, so the student can even cut into the greeting.
+    // In the exam it waits for 2 s of quiet before taking an answer as finished (thinking pauses).
+    live.pauseAfter(exam ? 2000 : 1100)
     if ((now.current.handsFree || now.current.wantsVideo) && now.current.view === 'call') live.start()
     return () => {
       mounted.current = false
@@ -874,15 +930,31 @@ export function ChatView({
     void send('The exam is over. How did I do? Give me feedback on my answers.', false, true)
   }
 
-  // The exam clock: when time is up, his next reply closes the exam. If the student doesn't
-  // say anything for a while after that, he closes it anyway.
+  // The exam clock: one minute before the end a soft tone and "1 minute left"; when time is up,
+  // his next reply closes the exam. If the student isn't answering (about 12 s of quiet; typed
+  // exam: 60 s), he closes it anyway.
+  const [lastMinute, setLastMinute] = useState(false)
+  const warned = useRef(false)
   useEffect(() => {
     if (!examOn) return
     const timer = window.setInterval(() => {
       setTick((n) => n + 1)
-      if (pausedAt.current !== null || !examEndsAt.current || Date.now() < examEndsAt.current) return
+      if (pausedAt.current !== null || !examEndsAt.current) return
+      const left = examEndsAt.current - Date.now()
+      if (left > 0) {
+        if (left <= 60_000 && !warned.current) {
+          warned.current = true
+          warnTone()
+          setLastMinute(true)
+          window.setTimeout(() => setLastMinute(false), 6000)
+        }
+        return
+      }
       timeUp.current = true
-      if (now.current.examPhase === 'running' && !busyRef.current && !speakingRef.current && Date.now() > examEndsAt.current + 60000) {
+      const grace = mode === 'type' ? 60_000 : 12_000
+      const studentQuiet =
+        liveRef.current.state !== 'hearing' && !transcribingRef.current && !heldText.current && Date.now() - lastSpeechAt.current > 8000
+      if (now.current.examPhase === 'running' && !busyRef.current && !speakingRef.current && studentQuiet && -left > grace) {
         void send('(Time is up.)', true, false, true)
       }
     }, 1000)
@@ -1005,11 +1077,19 @@ export function ChatView({
 
   return (
     <section className={`chat chat-${view}`}>
+      {lastMinute && examOn && (
+        <div className="exam-last-minute" role="status">
+          1 minute left
+        </div>
+      )}
       {examPhase !== 'off' ? (
         <div className="chat-head exam-head">
           <span className="exam-title">Oral exam</span>
           {examOn && (
-            <span className={`tag exam-clock ${examLeft !== null && examLeft < 120000 ? 'is-late' : ''}`} aria-live="off">
+            <span
+              className={`tag exam-clock ${examLeft !== null && examLeft < 120000 ? 'is-late' : ''} ${examLeft !== null && examLeft < 60000 ? 'is-last' : ''}`}
+              aria-live="off"
+            >
               {examLeft === null
                 ? `${EXAM_MINUTES}:00`
                 : examPaused

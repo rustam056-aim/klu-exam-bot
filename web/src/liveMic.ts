@@ -19,7 +19,7 @@ type Callbacks = {
 
 const RATE = 16000 // what the clip is saved at (plenty for speech, small to upload)
 const PRE_ROLL_MS = 500 // keep this much from just before the speech started, so no word is cut off
-const PAUSE_MS = 1100 // this much quiet after speech = "I'm done"
+const PAUSE_MS = 1100 // this much quiet after speech = "I'm done" (the oral exam waits longer: pauseAfter)
 const MAX_MS = 40000 // one turn can't run longer than this
 
 export function useLiveMic(callbacks: Callbacks) {
@@ -47,6 +47,7 @@ export function useLiveMic(callbacks: Callbacks) {
     preRoll: [] as Float32Array[],
     clip: [] as Float32Array[],
     clipMs: 0,
+    pauseMs: PAUSE_MS,
   })
 
   function reset() {
@@ -133,7 +134,7 @@ export function useLiveMic(callbacks: Callbacks) {
       }
       return
     }
-    if (e.quietMs >= PAUSE_MS || e.clipMs >= MAX_MS) {
+    if (e.quietMs >= e.pauseMs || e.clipMs >= MAX_MS) {
       // Drop most of the trailing silence before sending.
       const dropFrames = Math.floor(Math.max(0, e.quietMs - 300) / ms)
       if (dropFrames > 0) e.clip.splice(e.clip.length - dropFrames, dropFrames)
@@ -257,6 +258,10 @@ export function useLiveMic(callbacks: Callbacks) {
     // Johannes is talking: only clear, sustained speech interrupts him.
     strict: (value: boolean) => {
       ear.current.strict = value
+    },
+    // How much quiet means "I'm done" (exam answers have thinking pauses: 2 s there).
+    pauseAfter: (ms: number) => {
+      ear.current.pauseMs = ms
     },
     // What stopped him was his own voice (echo): be harder to trigger while he talks (up to 3x).
     heardEcho: () => {

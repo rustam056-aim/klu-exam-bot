@@ -3243,3 +3243,44 @@ p.exam-flag {
   font-weight: 600;
   text-align: center;
 }
+
+/* Oral exam: the last minute. The clock pulses, and "1 minute left" shows for a few seconds. */
+.exam-clock.is-last {
+  animation: exam-pulse 1s ease-in-out infinite;
+}
+
+@keyframes exam-pulse {
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 4px rgb(209 75 47 / 0.25);
+  }
+}
+
+.exam-last-minute {
+  position: fixed;
+  top: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: var(--signal);
+  color: var(--on-signal);
+  font-weight: 700;
+  font-size: 1.05rem;
+  box-shadow: var(--shadow);
+  animation: exam-banner 6s ease forwards;
+}
+
+@keyframes exam-banner {
+  0% { opacity: 0; transform: translate(-50%, -8px); }
+  8%, 85% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exam-clock.is-last,
+  .exam-last-minute {
+    animation: none;
+  }
+}
