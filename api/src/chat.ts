@@ -465,6 +465,12 @@ export function withoutFeedback(text: string): string {
   const sentences = text.match(/[^.!?]+[.!?]+["”]?\s*/g) ?? [text];
   const lastQ = sentences.map(isQuestion).lastIndexOf(true);
   if (lastQ < 0) return text;
+  // "Which of those three...?": the sentence right before it lists them, so it stays (if it doesn't judge).
+  const pointsBack = /\b(those|these|them|they|either|both|which of|one of)\b/i.test(sentences[lastQ]);
+  const plain = (x: string) => {
+    const t = flat(x);
+    return !FEEDBACK_RE.test(t) && !ABOUT_MATERIAL.test(t) && !QUANTITY.test(t) && !/\byou'?(re|ve)? (right|got)\b/i.test(t);
+  };
   const kept = sentences.map((x, i) => {
     const t = x.trim();
     if (i === 0) return plainAck(t);
@@ -474,6 +480,7 @@ export function withoutFeedback(text: string): string {
       return questionOnly(t);
     }
     if (i > lastQ) return words(t) <= 5 ? t : ''; // after the question: only "Take your time." and the like
+    if (i === lastQ - 1 && pointsBack && plain(t)) return t;
     return neutral(t) ? t : '';
   });
   return kept
@@ -589,19 +596,19 @@ export function examSteps(results: string[], onTopic: number, newTopicNow: boole
   const name = (n: number) => LEVELS[Math.max(0, Math.min(2, n))].toUpperCase();
   const lines = [
     '# DIFFICULTY IN THIS EXAM (this replaces "start a topic at medium")',
-    'Build the student\'s confidence: every new topic starts with an EASY question, then it gets harder only as long as they do well. Levels: ' +
+    'Build the student\'s confidence: every new topic starts with an EASY main question, then FOLLOW-UP questions that build on what they just said (why, how, an example, a case) get harder only as long as they do well, like a real examiner digging deeper. Levels: ' +
       `${LEVEL_NOTE.easy} ${LEVEL_NOTE.medium} ${LEVEL_NOTE.hard}`,
   ];
   if (newTopicNow) lines.push('This reply starts a new topic (see NEW TOPIC NOW): ask an EASY question on it.');
   else if (weakNow)
-    lines.push('Their last answer was "I don\'t know" or close to it. Ask an EASY question next: a simpler one on this topic, or move to a new topic with an easy question. EASY means a basic question (what something is, a simple ranking or choice), not an applied case.');
+    lines.push('Their last answer was "I don\'t know" or close to it. Ask an EASY question next: a simpler, narrower follow-up on this topic (a hint inside the question or a simple choice), or move to a new topic with an easy main question. EASY means a basic question (what something is, a simple ranking or choice), not an applied case.');
   else if (struggling)
     lines.push(
       'The student has found the last questions hard. Keep this question EASY whatever their last answer was (if you move on, the new topic starts easy too), so they get something they can answer.',
     );
   else
     lines.push(
-      `The question they just answered was ${name(step)}. If you stay on this topic, ask the next one at this level: good answer -> ${name(step + 1)}; partly -> ${name(step)}; weak or "I don't know" -> ${name(step - 1)} (or move to a new topic with an EASY question). If you start a new topic, start it EASY.`,
+      `The question they just answered was ${name(step)}. Usually stay on this topic with a FOLLOW-UP that picks up something from their answer, at this level: good answer -> ${name(step + 1)}; partly -> ${name(step)}; weak or "I don't know" -> ${name(step - 1)} (a narrower follow-up or a simple choice), or move to a new topic with an EASY main question. If you start a new topic, start it EASY.`,
     );
   return lines.join('\n');
 }
