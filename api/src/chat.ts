@@ -504,7 +504,8 @@ export function oneAck(text: string): string {
 // ask about the next new topic instead, so the student always has something to answer.
 function fallbackQuestion(notes: string): string {
   const m = notes.match(/NEXT NEW TOPIC[^:]*: (.+?) \(([^,]+),/);
-  return m ? `Let's move on to a new topic: ${m[1]}, from ${m[2]}. What can you tell me about that?` : "Let's move on to a new topic. What's one idea from the course that you'd say matters most for sustainable logistics?";
+  const from = m?.[2].replace(/^Guest lecture: (\S+).*$/, 'the $1 guest lecture').replace(/^Reading: (.+)$/, 'the reading $1').replace(/^Alan McKinnon videos$/, "Alan McKinnon's videos");
+  return m ? `Let's move on to a new topic: ${m[1]}, from ${from}. What can you tell me about that?` : "Let's move on to a new topic. What's one idea from the course that you'd say matters most for sustainable logistics?";
 }
 
 // How his recent replies started ("Good", "No problem"), so he doesn't open the same way again.
@@ -659,6 +660,12 @@ ${
 - If the student explicitly asks to end or stop the whole exam now ("can we stop the exam?", "I want to end here"), set "end_exam" to true and close in two short sentences: that's fine, thank them, their summary is on the screen. No question then. "I'm done" or "that's all" right after an answer only means they finished that answer: carry on.`;
 }
 
+// What the student must have said before the app ends the exam or the conversation.
+const WANTS_TO_STOP =
+  /\b(stop|end|finish|quit|abort)\b.{0,25}\b(exam|test|this|here|now|it)\b|\b(can|could|may) (we|i) (stop|end|finish|quit)\b|\b(i'?d like|i would like|i want|let'?s) to (stop|end|finish|quit)\b|\bthat'?s enough\b|\bi'?m done with (the|this) (exam|test)\b/i;
+const SAYS_GOODBYE =
+  /\b(bye|goodbye|see you|see ya|that'?s all|that'?s it for (today|now)|i'?m done|i have to go|i need to go|gotta go|good night|have a (good|nice) (day|evening)|stop|end|finish|quit)\b/i;
+
 export type ChatResult = { reply: string; sources: string[]; check?: ChatCheck; first?: string; rest?: string; examOver?: boolean; chatOver?: boolean; examPaused?: boolean };
 
 // The cached part of every conversation request: the tool, the rules and the whole course.
@@ -810,10 +817,12 @@ export async function chatWithClaude(
     !wrapUp && (result === 'right' || result === 'partly' || result === 'wrong')
       ? { result, session: moduleOf(input?.check?.source) ?? moduleOf(sources[0]) }
       : undefined;
-  // The student asked to end the timed exam: the page closes it after this reply.
-  const examOver = extra.exam && !extra.exam.ending && input?.end_exam === true ? true : undefined;
+  // The student asked to end the timed exam: the page closes it after this reply. Only when their last
+  // words really ask for it: in a test the model ended an exam by itself with 83 s left (30 Nov).
+  const lastWords = [...turns].reverse().find((t) => t.role === 'user')?.content ?? '';
+  const examOver = extra.exam && !extra.exam.ending && input?.end_exam === true && WANTS_TO_STOP.test(lastWords) ? true : undefined;
   // The student said goodbye (normal conversation): the page closes the conversation after this reply.
-  const chatOver = !extra.exam && input?.end_chat === true ? true : undefined;
+  const chatOver = !extra.exam && input?.end_chat === true && SAYS_GOODBYE.test(lastWords) ? true : undefined;
   // The student asked for a break in the exam: the page pauses the clock.
   const examPaused = extra.exam && !extra.exam.ending && !examOver && input?.pause_exam === true ? true : undefined;
   if (!first) return { reply, sources, check, examOver, chatOver, examPaused };

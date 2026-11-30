@@ -19,11 +19,12 @@ export function asksIfHeard(heard: string): boolean {
 }
 
 // "Can you simplify the question?", "I didn't get it", "What do you mean?": asking about the
-// question, not answering it (he then rephrases; it isn't recorded as an exam answer).
+// question, not answering it (he then rephrases; it isn't recorded as an exam answer). Only the
+// clear requests: "I don't understand why Scope 3 matters, but..." is an answer and must count.
 export function asksAboutQuestion(heard: string): boolean {
   const t = clean(heard)
   if (!t || wordCount(t) > 25) return false
-  return /\b(simplify|rephrase|other words|explain (the|that|this|your) question|(didn't|did not|don't|do not) (really )?(get|understand|catch)|what do you mean|not sure what you mean|can you clarify|say (it|that|this) again|repeat (the|that|your)? ?question|could you repeat|can you repeat)\b/.test(t)
+  return /\b((can|could) you (please )?(simplify|rephrase|repeat|clarify|explain the question|say (it|that|this) again|put it (differently|another way))|in other words|what do you mean|not sure what you mean|(didn't|did not|don't|do not) (really )?(get|understand|catch) (it|that|this|the question|you|what you mean)( at all)?\s*[,.!?]*$|repeat the question)/.test(t)
 }
 
 // Ends like an unfinished sentence: a filler ("um"), a word that needs more after it ("and",
@@ -32,7 +33,8 @@ export function asksAboutQuestion(heard: string): boolean {
 export function looksUnfinished(heard: string): boolean {
   const t = clean(heard).replace(/[.!?]+$/, '').trim()
   if (!t) return false
-  if (/^((um+|uh+|er+|erm|hmm+|mm+|ah+|okay|ok|yeah|yes|so|well|right|i guess|i think|let me think|let's see|like)[ ,.]*)+$/.test(t)) return true
+  // Only fillers, with a real hesitation in them ("uh, yeah, okay"); a plain "Yes." or "Okay." is an answer.
+  if (/^((um+|uh+|er+|erm|hmm+|mm+|ah+|okay|ok|yeah|yes|so|well|right|i guess|i think|let me think|let's see|like)[ ,.]*)+$/.test(t) && /\b(um+|uh+|er+|erm|hmm+|mm+|ah+|i guess|let me think|let's see)\b/.test(t)) return true
   if (/,$/.test(t)) return true
   return /\b(um+|uh+|er+|erm|hmm+|and|but|so|because|or|the|a|an|of|to|is|are|was|were|like|around|about|which|that|with|for|in|on|at|then|if|when|would be|should be|could be|maybe|basically|i mean)$/.test(t)
 }

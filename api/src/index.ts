@@ -500,6 +500,14 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
       );
     }
 
+    // GET /api/trial/list?admin=CODE  the trial feedback overview for Prof. Meuer (see trial.ts). Before the
+    // access-code check like the other admin pages: a link opened in a browser can't send the access header.
+    if (path === '/api/trial/list') {
+      if (!env.ADMIN_CODE || url.searchParams.get('admin') !== env.ADMIN_CODE) return json({ error: 'not found' }, 404);
+      if (!env.FEEDBACK) return new Response('Storage is not set up yet (see CLAUDE.md).', { status: 503 });
+      return new Response(await trialPage(env.FEEDBACK), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+
     // Access code: keeps strangers from using up the AI and voice credits.
     if (env.ACCESS_CODE && path.startsWith('/api/')) {
       const given = (req.headers.get('x-access-code') ?? '').trim().toLowerCase();
@@ -612,11 +620,6 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
       if (!(await allow(env, req, 'trial'))) return limited(req, 'trial');
       await saveTrial(env.FEEDBACK, answers, keepFor(env)).catch((err) => console.log('Trial feedback not saved:', String(err)));
       return json({ ok: true });
-    }
-    if (path === '/api/trial/list') {
-      if (!env.ADMIN_CODE || url.searchParams.get('admin') !== env.ADMIN_CODE) return json({ error: 'not found' }, 404);
-      if (!env.FEEDBACK) return new Response('Storage is not set up yet (see CLAUDE.md).', { status: 503 });
-      return new Response(await trialPage(env.FEEDBACK), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
     }
 
     // POST /api/feedback  { "text": "...", "rating"?: 1-5, "where"?: "talk" } -> { ok: true }

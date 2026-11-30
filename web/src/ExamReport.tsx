@@ -21,6 +21,7 @@ export type ExamRecord = {
   plannedMs: number // how long the exam was meant to take
   turns: ExamTurn[]
   leftWindow: number[] // times the student left the tab or window
+  typed?: boolean // the exam was typed: no speaking times to show
 }
 
 const LONG_PAUSE_MS = 10000 // a "long pause" before answering
@@ -153,7 +154,7 @@ export function ExamReport({
   // How the grade comes about (the same rule as the server's gradeFrom): right 1, partly ½, not yet 0.
   const judged = count('right') + count('partly') + count('wrong')
   const points = count('right') + count('partly') / 2
-  const pointsText = `${Math.floor(points)}${points % 1 ? '½' : ''}`
+  const pointsText = points % 1 ? `${Math.floor(points) || ''}½` : String(points)
 
   function download() {
     const blob = new Blob([examText(record, messages, grade ?? undefined)], { type: 'text/plain;charset=utf-8' })
@@ -230,14 +231,18 @@ export function ExamReport({
             {count('right')} · {count('partly')} · {count('wrong')}
           </dd>
         </div>
-        <div>
-          <dt>Time before answering</dt>
-          <dd>{think.length ? `${seconds(avg)} on average` : 'n/a'}</dd>
-        </div>
-        <div>
-          <dt>Long pauses (10 s or more)</dt>
-          <dd>{long.length}</dd>
-        </div>
+        {!record.typed && (
+          <>
+            <div>
+              <dt>Time before answering</dt>
+              <dd>{think.length ? `${seconds(avg)} on average` : 'n/a'}</dd>
+            </div>
+            <div>
+              <dt>Long pauses (10 s or more)</dt>
+              <dd>{long.length}</dd>
+            </div>
+          </>
+        )}
         <div>
           <dt>Left the window</dt>
           <dd>{record.leftWindow.length === 0 ? 'never' : `${record.leftWindow.length}×`}</dd>
