@@ -758,7 +758,7 @@ export function ChatView({
             ? played
             : !speakIt
               ? true
-              : (now.current.wantsVideo ? readyToGreet(9000) : Promise.resolve()).then(() =>
+              : (now.current.wantsVideo ? readyToGreet() : Promise.resolve()).then(() =>
                   mounted.current ? say(EXAM_GREETING) : false,
                 ),
         )
@@ -778,13 +778,13 @@ export function ChatView({
       // Practise one module: he starts quizzing on it (with the video, once it's connected).
       if (!seeded.current) {
         seeded.current = true
-        void (now.current.wantsVideo ? readyToGreet(9000) : Promise.resolve()).then(() => {
+        void (now.current.wantsVideo ? readyToGreet() : Promise.resolve()).then(() => {
           if (mounted.current) void send(`Quiz me on ${topic.label}.`, now.current.view === 'call')
         })
       }
     } else if (now.current.view === 'call' || now.current.readAloud) {
       // With the talking avatar, give it a moment to connect so he greets with moving lips.
-      void (now.current.wantsVideo ? readyToGreet(9000) : Promise.resolve())
+      void (now.current.wantsVideo ? readyToGreet() : Promise.resolve())
         .then(() => (mounted.current ? say(messagesRef.current[0]?.text ?? '') : false))
         .then((done) => {
           if (done) yourTurn()

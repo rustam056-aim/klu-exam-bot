@@ -114,8 +114,10 @@ export function avatarEnabled(): Promise<boolean> {
 }
 
 // Before his first words: wait for the video to connect (HeyGen often takes 10-20 s), so he
-// greets with his face. If it fails, he greets with his voice straight away.
-export async function readyToGreet(maxMs = 45_000): Promise<void> {
+// greets with his face. If it fails, he greets with his voice straight away. (Until 1 Dec the
+// page waited only 9 s: the exam welcome then came from the speakers, the video appeared 2-3 s
+// later and his lips stayed still for the rest of the welcome.)
+export async function readyToGreet(maxMs = 25_000): Promise<void> {
   if (!(await avatarEnabled())) return
   await new Promise<void>((resolve) => {
     const timer = window.setTimeout(done, maxMs)
