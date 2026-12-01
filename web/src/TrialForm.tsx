@@ -1,36 +1,35 @@
 import { useState } from 'react'
 import { accessHeaders } from './access'
 
-// The trial feedback form: the 16 questions from the feedback plan (Prof. Meuer, with Danielle
+// The trial feedback form: the questions from the feedback plan (Prof. Meuer, with Danielle
 // Thibodeau's additions). Shown right after a practice oral exam, while it's fresh. Anonymous.
-// The keys must match api/src/trial.ts.
+// Closed questions only (Prof. Meuer, 2 Dec): no comment boxes, Laura asks the open ones in class.
+// Where the plan asked "what?" and the answer can be a tap (speaking speed, what went wrong
+// technically), it's a choice. The keys must match api/src/trial.ts.
 
 const AGREE = { low: 'Strongly disagree', high: 'Strongly agree' }
 
-const STATEMENTS: { key: string; label: string; comment?: { key: string; label: string; when: (n?: number) => boolean } }[] = [
-  {
-    key: 'q1',
-    label: 'It asked one clear question at a time.',
-    comment: { key: 'c1', label: 'Describe a moment it asked more than one thing', when: (n) => !!n && n <= 3 },
-  },
+const STATEMENTS: { key: string; label: string }[] = [
+  { key: 'q1', label: 'It asked one clear question at a time.' },
   { key: 'q2', label: 'When I asked to repeat, it repeated the same question and didn’t change it.' },
   { key: 'q3', label: 'I had enough time to think before answering.' },
-  {
-    key: 'q4',
-    label: 'The voice and manner felt calm and pleasant.',
-    comment: { key: 'c4', label: 'Anything you would change (tone, speed)? (optional)', when: (n) => !!n },
-  },
+  { key: 'q4', label: 'The voice and manner felt calm and pleasant.' },
   { key: 'q5', label: 'The questions were relevant to the lectures and at the level I’d expect in the exam.' },
-  {
-    key: 'q6',
-    label: 'Its answers and corrections were correct.',
-    comment: { key: 'c6', label: 'Which one was wrong?', when: (n) => !!n && n <= 3 },
-  },
+  { key: 'q6', label: 'Its answers and corrections were correct.' },
   { key: 'q7', label: 'The exam felt fair: I don’t think others would get easier or harder questions.' },
   { key: 'q8', label: 'It tested what I understand, not how fast or smooth I can speak English.' },
 ]
 
-type Answers = { scales: Record<string, number>; choices: Record<string, string>; texts: Record<string, string> }
+// Q11 "what went wrong technically?" as taps; several can be picked.
+const TECH_PROBLEMS: [string, string][] = [
+  ['q11hear', 'It misheard me'],
+  ['q11lag', 'Lag or slow replies'],
+  ['q11cut', 'It cut me off'],
+  ['q11video', 'Video problems'],
+  ['q11voice', 'His voice didn’t play'],
+]
+
+type Answers = { scales: Record<string, number>; choices: Record<string, string> }
 
 function Scale({
   label,
@@ -103,17 +102,41 @@ function Choices({
   )
 }
 
-function Text({ label, value, onChange }: { label: string; value?: string; onChange: (t: string) => void }) {
+// Several taps allowed: each option is its own yes/no answer.
+function Checks({
+  label,
+  options,
+  picked,
+  onToggle,
+}: {
+  label: string
+  options: [string, string][]
+  picked: Record<string, string>
+  onToggle: (key: string) => void
+}) {
   return (
-    <label className="open fb-q">
-      <span className="fb-legend fb-sub">{label}</span>
-      <textarea value={value ?? ''} onChange={(e) => onChange(e.target.value)} rows={2} maxLength={400} />
-    </label>
+    <fieldset className="fb-q">
+      <legend className="fb-sub">{label}</legend>
+      <div className="fb-choices" role="group" aria-label={label}>
+        {options.map(([key, text]) => (
+          <button
+            key={key}
+            type="button"
+            role="checkbox"
+            aria-checked={picked[key] === 'yes'}
+            className="fb-choice"
+            onClick={() => onToggle(key)}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
 export function TrialForm() {
-  const [a, setA] = useState<Answers>({ scales: {}, choices: {}, texts: {} })
+  const [a, setA] = useState<Answers>({ scales: {}, choices: {} })
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'limit'>('idle')
 
   const scale = (key: string) => (n?: number) =>
@@ -130,7 +153,7 @@ export function TrialForm() {
       else choices[key] = v
       return { ...p, choices }
     })
-  const text = (key: string) => (t: string) => setA((p) => ({ ...p, texts: { ...p.texts, [key]: t } }))
+  const toggle = (key: string) => choice(key)(a.choices[key] === 'yes' ? undefined : 'yes')
 
   if (state === 'sent' || state === 'limit') {
     return (
@@ -142,7 +165,7 @@ export function TrialForm() {
     )
   }
 
-  const answered = Object.keys(a.scales).length + Object.keys(a.choices).length + Object.values(a.texts).filter((t) => t.trim()).length
+  const answered = Object.keys(a.scales).length + Object.keys(a.choices).length
 
   return (
     <form
@@ -159,7 +182,7 @@ export function TrialForm() {
           .catch(() => setState('failed'))
       }}
     >
-      <h2>Your feedback on this trial (3 min)</h2>
+      <h2>Your feedback on this trial (2 min)</h2>
       <p className="note">
         This helps decide whether and how a tool like this can be used at KLU. It’s anonymous: no name, nothing that
         shows who you are. Skip anything you don’t want to answer.
@@ -177,8 +200,17 @@ export function TrialForm() {
               onPick={choice('q2na')}
             />
           )}
-          {s.comment && s.comment.when(a.scales[s.key]) && (
-            <Text label={s.comment.label} value={a.texts[s.comment.key]} onChange={text(s.comment.key)} />
+          {s.key === 'q4' && (
+            <Choices
+              label="His speaking speed was…"
+              options={[
+                ['slow', 'Too slow'],
+                ['ok', 'About right'],
+                ['fast', 'Too fast'],
+              ]}
+              value={a.choices.q4speed}
+              onPick={choice('q4speed')}
+            />
           )}
         </div>
       ))}
@@ -191,7 +223,6 @@ export function TrialForm() {
         high="Much more stressful"
         onPick={scale('q9')}
       />
-      <Text label="What caused or eased the stress?" value={a.texts.c9} onChange={text('c9')} />
       <Scale
         label="Compared to an oral exam with a human examiner, this was…"
         value={a.scales.q10}
@@ -199,7 +230,6 @@ export function TrialForm() {
         high="Much better"
         onPick={scale('q10')}
       />
-      <Text label="What was different?" value={a.texts.c10} onChange={text('c10')} />
 
       <h3 className="fb-part">A few more</h3>
       <Choices
@@ -211,7 +241,9 @@ export function TrialForm() {
         value={a.choices.q11}
         onPick={choice('q11')}
       />
-      {a.choices.q11 === 'yes' && <Text label="What went wrong?" value={a.texts.c11} onChange={text('c11')} />}
+      {a.choices.q11 === 'yes' && (
+        <Checks label="What went wrong? (pick all that apply)" options={TECH_PROBLEMS} picked={a.choices} onToggle={toggle} />
+      )}
 
       <Choices
         label="Do you have privacy concerns about using it (your voice, your answers, the AI providers)?"
@@ -223,9 +255,6 @@ export function TrialForm() {
         value={a.choices.q12}
         onPick={choice('q12')}
       />
-      {(a.choices.q12 === 'some' || a.choices.q12 === 'yes') && (
-        <Text label="What worries you?" value={a.texts.c12} onChange={text('c12')} />
-      )}
       <Choices
         label="In this trial nothing is recorded: no video or audio of you is saved, your speech is only turned into text. If this were used for a real exam, it would probably need video recording for exam integrity. Would you be OK with that?"
         options={[
@@ -265,12 +294,6 @@ export function TrialForm() {
         ]}
         value={a.choices.q15}
         onPick={choice('q15')}
-      />
-      <Text label="Why?" value={a.texts.c15} onChange={text('c15')} />
-      <Text
-        label="Anything we didn’t ask: concerns, ideas, or the one thing that would improve it most?"
-        value={a.texts.c16}
-        onChange={text('c16')}
       />
 
       {state === 'failed' && (

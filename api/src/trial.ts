@@ -1,5 +1,6 @@
-// The trial feedback form (the 16 questions from the feedback plan agreed with Prof. Meuer and
-// Danielle Thibodeau). It opens right after a practice oral exam. Anonymous: no name, no IP, just
+// The trial feedback form (the questions from the feedback plan agreed with Prof. Meuer and
+// Danielle Thibodeau; since 2 Dec closed questions only, Laura asks the open ones in class; comments
+// sent by older pages are still kept and shown). It opens right after a practice oral exam. Anonymous: no name, no IP, just
 // the answers. Saved in KV FEEDBACK under "trial:<time>:<id>" (as the value: too big for metadata).
 // Read at /api/trial/list?admin=<ADMIN_CODE>.
 
@@ -25,7 +26,13 @@ export const TRIAL_SCALES: Record<string, { label: string; low: string; high: st
 
 export const TRIAL_CHOICES: Record<string, { label: string; values: Record<string, string> }> = {
   q2na: { label: '2. Didn’t ask to repeat', values: { yes: 'I didn’t ask' } },
+  q4speed: { label: '4. His speaking speed', values: { slow: 'Too slow', ok: 'About right', fast: 'Too fast' } },
   q11: { label: '11. Something went wrong technically', values: { no: 'No', yes: 'Yes' } },
+  q11hear: { label: '11. It misheard me', values: { yes: 'Yes' } },
+  q11lag: { label: '11. Lag or slow replies', values: { yes: 'Yes' } },
+  q11cut: { label: '11. It cut me off', values: { yes: 'Yes' } },
+  q11video: { label: '11. Video problems', values: { yes: 'Yes' } },
+  q11voice: { label: '11. His voice didn’t play', values: { yes: 'Yes' } },
   q12: { label: '12. Privacy concerns', values: { no: 'No', some: 'A few', yes: 'Yes' } },
   q12v: { label: '12. OK with video recording in a real exam', values: { yes: 'Yes', maybe: 'Not sure', no: 'No' } },
   q13: { label: '13. Would like to record myself (own device)', values: { yes: 'Yes', maybe: 'Maybe', no: 'No' } },
