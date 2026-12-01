@@ -4,6 +4,11 @@ import type { ExamGradeReply } from './api'
 import type { ChatMessage } from './types'
 import { TrialForm } from './TrialForm'
 
+// The grade steps, the same as the server's SCALE in api/src/exam.ts (share of points -> grade).
+const GRADE_STEPS = [
+  [50, 4.0], [55, 3.7], [60, 3.3], [65, 3.0], [70, 2.7], [75, 2.3], [80, 2.0], [85, 1.7], [90, 1.3], [95, 1.0],
+] as const
+
 // What happened in one oral exam question: when he finished asking, when the student started
 // to answer, what they said, and how it went (as judged against the course material).
 export type ExamTurn = {
@@ -155,6 +160,8 @@ export function ExamReport({
   const judged = count('right') + count('partly') + count('wrong')
   const points = count('right') + count('partly') / 2
   const pointsText = points % 1 ? `${Math.floor(points) || ''}½` : String(points)
+  // Rounded down, like the scale: 64.6% is still under 65%, so it shows 64% next to 3.3.
+  const share = judged ? Math.floor((100 * points) / judged + 1e-9) : 0
 
   function download() {
     const blob = new Blob([examText(record, messages, grade ?? undefined)], { type: 'text/plain;charset=utf-8' })
@@ -207,8 +214,15 @@ export function ExamReport({
               {judged > 0 && (
                 <p className="note exam-grade-how">
                   How it’s worked out: right = 1 point, partly = ½, not yet = 0; questions you didn’t get to answer
-                  don’t count. You got {pointsText} of {judged} points ({Math.round((100 * points) / judged)}%). 50% = 4.0 ·
-                  60% = 3.3 · 70% = 2.7 · 80% = 2.0 · 90% = 1.3 · 95% = 1.0.
+                  don’t count. You got {pointsText} of {judged} points ({share}%).
+                  {judged < 4 && ' With fewer than 4 answers, the best grade is 3.0.'}
+                  <span className="exam-scale">
+                    {[[0, 5.0] as const, ...GRADE_STEPS].map(([min, g]) => (
+                      <span key={g} className={g === grade.grade ? 'is-mine' : undefined}>
+                        {min ? `${min}%` : 'under 50%'} = {g.toFixed(1)}
+                      </span>
+                    ))}
+                  </span>
                 </p>
               )}
             </div>

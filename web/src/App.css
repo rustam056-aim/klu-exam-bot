@@ -2787,6 +2787,28 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+.exam-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.exam-scale span {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.exam-scale .is-mine {
+  background: var(--steel);
+  border-color: var(--steel);
+  color: var(--on-steel);
+  font-weight: 600;
+}
+
 .exam-grade-label {
   font-size: 0.75rem;
   opacity: 0.85;
