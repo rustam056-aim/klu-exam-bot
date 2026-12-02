@@ -86,10 +86,12 @@ function remembered(key: string, fallback: boolean) {
 export type TalkMode = 'type' | 'talk' | 'video'
 
 // The timed oral exam, as in the real thing.
-// 15 minutes (Prof. Meuer: "maybe make the trial exam only 15 min"); a link with ?examMinutes=5
-// makes a shorter one, for trying it out.
+// 10 minutes for the class trial (2 Dec, Rustam: students should finish the whole exam, since the
+// feedback form and the stats come after it; was 15, Prof. Meuer's "maybe make the trial exam only
+// 15 min"). Warnings, closing and report all count from this. A link with ?examMinutes=5 makes a
+// shorter one, for trying it out.
 const EXAM_MINUTES =
-  (typeof location !== 'undefined' && Number(new URLSearchParams(location.search).get('examMinutes'))) || 15
+  (typeof location !== 'undefined' && Number(new URLSearchParams(location.search).get('examMinutes'))) || 10
 // The welcome as a recorded HeyGen video (playIntro): off. Tried 25 Nov, when the live video was
 // still Simli (switching faces looked odd); could come back now that the live video is HeyGen too.
 const EXAM_INTRO_VIDEO = false

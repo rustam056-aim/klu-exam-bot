@@ -242,7 +242,7 @@ export function StartScreen({
               </svg>
             </span>
             <span className="mode-title">
-              Oral exam <span className="tag">15 min</span>
+              Oral exam <span className="tag">10 min</span>
             </span>
             <span className="mode-text">
               Like the real thing: he asks about the lectures, with follow-up questions. Practice grade at the end. Pick how:
