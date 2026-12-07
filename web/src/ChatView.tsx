@@ -417,7 +417,8 @@ export function ChatView({
   }
 
   // Silence after his question (Rustam, 29 Nov: "if you sit in silence, there should be a follow-up").
-  // After 18 s he checks in with one line of his own (no AI call); after 15 s more it counts as
+  // After 18 s (exam: 25 s, more time to think, class trial 3 Dec) he checks in with one line of his
+  // own (no AI call); after 15 s more it counts as
   // "I don't know" and the AI moves on (exam: next question; practice: the answer, then the next).
   // Talking, a cough, or a reply being written pushes it back; any answer cancels it. Only with
   // the mic on in Talk or Video (typing takes as long as it takes).
@@ -452,7 +453,7 @@ export function ChatView({
         if (last && !last.answer) last.answer = '(no answer)'
       }
       void send(inExam ? SILENT_IN_EXAM : SILENT_IN_PRACTICE, true, false, true, true)
-    }, stage === 'nudge' ? 18_000 : 15_000)
+    }, stage === 'nudge' ? (now.current.examPhase === 'running' ? 25_000 : 18_000) : 15_000)
   }
 
   // Reads a reply aloud. True when he got to the end (false: stopped, interrupted, or no sound).
@@ -793,8 +794,9 @@ export function ChatView({
         })
     }
     // Hands-free: the mic goes on right away, so the student can even cut into the greeting.
-    // In the exam it waits for 2 s of quiet before taking an answer as finished (thinking pauses).
-    live.pauseAfter(exam ? 2000 : 1100)
+    // In the exam it waits for 3 s of quiet before taking an answer as finished (thinking pauses;
+    // 2 s cut students off in the class trial on 3 Dec).
+    live.pauseAfter(exam ? 3000 : 1100)
     if ((now.current.handsFree || now.current.wantsVideo) && now.current.view === 'call') live.start()
     return () => {
       mounted.current = false
@@ -1006,6 +1008,36 @@ export function ChatView({
       personal details out of it; this site doesn&rsquo;t keep your conversation.
     </p>
   )
+  // The mic can't be used (blocked, missing, busy, or silent): what to do, or type instead.
+  // In Talk and Video this sits over the call: below it, students never saw it (class trial 3 Dec:
+  // "problems with my mic, so I couldn't try the exam"; in Video the page doesn't even scroll).
+  const micBoxes = (live.help || rec.help) && (
+    <>
+      {live.help && (
+        <MicHelpBox
+          help={live.help}
+          onRetry={live.retry}
+          onDismiss={() => {
+            live.dismissHelp()
+            live.stop()
+            setView('chat')
+            window.setTimeout(() => inputRef.current?.focus(), 50)
+          }}
+        />
+      )}
+      {rec.help && (
+        <MicHelpBox
+          help={rec.help}
+          onRetry={rec.start}
+          onDismiss={() => {
+            rec.dismissHelp()
+            setView('chat')
+            window.setTimeout(() => inputRef.current?.focus(), 50)
+          }}
+        />
+      )}
+    </>
+  )
   const problems = (
     <>
       {error && (
@@ -1024,28 +1056,7 @@ export function ChatView({
         </p>
       )}
       {note && <p className="note">{note}</p>}
-      {live.help && (
-        <MicHelpBox
-          help={live.help}
-          onRetry={live.start}
-          onDismiss={() => {
-            live.dismissHelp()
-            setView('chat')
-            window.setTimeout(() => inputRef.current?.focus(), 50)
-          }}
-        />
-      )}
-      {rec.help && (
-        <MicHelpBox
-          help={rec.help}
-          onRetry={rec.start}
-          onDismiss={() => {
-            rec.dismissHelp()
-            setView('chat')
-            window.setTimeout(() => inputRef.current?.focus(), 50)
-          }}
-        />
-      )}
+      {view !== 'call' && micBoxes}
     </>
   )
 
@@ -1166,6 +1177,8 @@ export function ChatView({
         </div>
       </div>
       )}
+
+      {view === 'call' && examPhase !== 'done' && micBoxes && <div className="mic-help-layer">{micBoxes}</div>}
 
       {examPhase === 'done' && (
         <ExamReport record={examRecord.current} messages={messages} onFeedback={examFeedback} />

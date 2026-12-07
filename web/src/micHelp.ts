@@ -1,7 +1,18 @@
 // Browser-specific steps for when the microphone is blocked, so students don't have to search for them.
 export type MicHelp = { title: string; steps: string[]; openElsewhere?: boolean }
 
-export function micHelp(kind: 'blocked' | 'missing' | 'busy' | 'unsupported'): MicHelp {
+export function micHelp(kind: 'blocked' | 'missing' | 'busy' | 'unsupported' | 'silent'): MicHelp {
+  // Allowed, but nothing at all comes through (a muted mic or the wrong input picked): liveMic notices.
+  if (kind === 'silent') {
+    return {
+      title: 'Your microphone isn’t picking anything up',
+      steps: [
+        'Check it isn’t muted (a mute key on the laptop, or a switch on the headset).',
+        'More than one microphone? Click the icon left of the address bar and pick the right one.',
+        'Then tap Try again, or type your answers instead.',
+      ],
+    }
+  }
   if (kind === 'missing') {
     return { title: 'No microphone found', steps: ['Plug in or switch on a microphone, then tap Try again.', 'Or just type your answer.'] }
   }

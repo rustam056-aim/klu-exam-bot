@@ -21,6 +21,7 @@ const RATE = 16000 // what the clip is saved at (plenty for speech, small to upl
 const PRE_ROLL_MS = 500 // keep this much from just before the speech started, so no word is cut off
 const PAUSE_MS = 1100 // this much quiet after speech = "I'm done" (the oral exam waits longer: pauseAfter)
 const MAX_MS = 40000 // one turn can't run longer than this
+const DEAD_MS = 8000 // this long with every sample exactly zero = the mic is muted or the wrong one (trial 3 Dec)
 
 export function useLiveMic(callbacks: Callbacks) {
   const [state, setState] = useState<LiveState>('off')
@@ -48,6 +49,8 @@ export function useLiveMic(callbacks: Callbacks) {
     clip: [] as Float32Array[],
     clipMs: 0,
     pauseMs: PAUSE_MS,
+    deadMs: 0, // pure digital silence in a row (a real mic always picks up a little room noise)
+    deadShown: false,
   })
 
   function reset() {
@@ -70,6 +73,18 @@ export function useLiveMic(callbacks: Callbacks) {
 
   function process(input: Float32Array, inRate: number) {
     const e = ear.current
+    // A mic that is allowed but sends nothing at all (muted, or the wrong input) would otherwise
+    // just never hear the student: say so once, with what to check (shown over the call).
+    // Not counted while Johannes talks, in case echo cancellation ever blanks the mic completely.
+    if (!e.deadShown && !e.strict) {
+      let any = false
+      for (let i = 0; i < input.length; i++) if (input[i] !== 0) { any = true; break }
+      e.deadMs = any ? 0 : e.deadMs + (input.length / inRate) * 1000
+      if (e.deadMs >= DEAD_MS) {
+        e.deadShown = true
+        setHelp(micHelp('silent'))
+      }
+    }
     const frame = downsample(input, inRate)
     const ms = (frame.length / RATE) * 1000
     let sum = 0
@@ -193,6 +208,8 @@ export function useLiveMic(callbacks: Callbacks) {
     node.connect(sink)
     sink.connect(ctx.destination)
     ear.current.calibrated = 0
+    ear.current.deadMs = 0
+    ear.current.deadShown = false
     reset()
     live.current = { stream, node, source, sink }
     setState('listening')
@@ -243,6 +260,11 @@ export function useLiveMic(callbacks: Callbacks) {
     help,
     on: state !== 'off',
     start: () => void start(),
+    // "Try again" in the help box: open the mic afresh (also when it's open but silent).
+    retry: () => {
+      stop()
+      void start()
+    },
     stop,
     drop,
     flush,
@@ -259,7 +281,7 @@ export function useLiveMic(callbacks: Callbacks) {
     strict: (value: boolean) => {
       ear.current.strict = value
     },
-    // How much quiet means "I'm done" (exam answers have thinking pauses: 2 s there).
+    // How much quiet means "I'm done" (exam answers have thinking pauses: 3 s there).
     pauseAfter: (ms: number) => {
       ear.current.pauseMs = ms
     },
