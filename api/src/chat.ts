@@ -26,7 +26,10 @@ const LEVEL_NOTE: Record<Level, string> = {
 
 export type ChatTurn = { role: 'user' | 'assistant'; content: string };
 
-type NoteSource = { code: string; title: string; pages: { page: number; text: string }[] };
+// tutor: false = in the course text for grading and the slide pages, but not yet in the tutor's cached
+// prompt (Sessions 5, 7, 9 since 7 Dec: the whole course would be about 112k tokens, over the 100k
+// line where every message costs 5x; they come in with the split prompts, see CLAUDE.md item 64).
+type NoteSource = { code: string; title: string; tutor?: boolean; pages: { page: number; text: string }[] };
 
 const RULES = `You are the practice tutor in an exam-practice tool for Prof. Johannes Meuer's course "Sustainable Logistics" at Kühne Logistics University (Fall 2026). Students talk to you by voice or text, and your replies are read aloud in Prof. Meuer's voice.
 
@@ -190,6 +193,7 @@ export function knowledge(questions: ChatQuestion[]): string {
   if (cached?.key === key) return cached.text;
   const parts: string[] = ['# COURSE MATERIAL'];
   for (const s of (notes as { sources: NoteSource[] }).sources) {
+    if (s.tutor === false) continue;
     const paged = s.pages.some((p) => p.page > 0);
     parts.push(`\n## ${s.title} (cite as ${paged ? `"${s.code} p<page>"` : `"${s.code}"`})`);
     for (const p of s.pages) parts.push(paged ? `[${s.code} p${p.page}] ${p.text}` : p.text);
@@ -670,7 +674,7 @@ export type ChatResult = { reply: string; sources: string[]; check?: ChatCheck; 
 
 // The cached part of every conversation request: the tool, the rules and the whole course.
 // Kept in one place so the warm-up below hits exactly the same cache as a real message.
-function chatPrefix(questions: ChatQuestion[]) {
+export function chatPrefix(questions: ChatQuestion[]) {
   return {
     system: [
       { type: 'text', text: RULES },

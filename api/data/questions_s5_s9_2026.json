@@ -1,0 +1,928 @@
+{
+  "course": "Sustainable Logistics",
+  "year": 2026,
+  "note": "Sessions 5 (technology assessment, incl. the LCA food-aid case), 7 (last mile, Kay Simon) and 9 (strategic partnerships), written 7 Dec 2026 from the decks in materials/new-decks. Source pages are PDF pages. Ranges and rankings instead of exact figures.",
+  "questions": [
+    {
+      "id": "S5-01",
+      "session": 5,
+      "year": 2026,
+      "topic": "Technology readiness levels",
+      "type": "MC",
+      "difficulty": "easy",
+      "question": "What do technology readiness levels (TRL) measure?",
+      "options": {
+        "A": "How much CO₂ a technology saves over its life cycle",
+        "B": "How mature a technology is, from basic principles observed to a system proven in real operation",
+        "C": "The total cost of owning a technology over its lifetime",
+        "D": "How quickly customers adopt a technology once it is on the market"
+      },
+      "correct": "B",
+      "key_points": [
+        "How mature a technology is: a nine-step scale from basic principles observed (TRL 1) to a system proven in real operation (TRL 9). It comes from NASA and is used by funders, investors and the EU."
+      ],
+      "model_answer": "How mature a technology is: a nine-step scale from basic principles observed (TRL 1) to a system proven in real operation (TRL 9). It comes from NASA and is used by funders, investors and the EU.",
+      "hint1": "Think of a ladder from a lab idea to everyday operation.",
+      "hint2": "It started at NASA in the 1970s.",
+      "source_pages": "S5 p8",
+      "status": "draft"
+    },
+    {
+      "id": "S5-02",
+      "session": 5,
+      "year": 2026,
+      "topic": "Limits of TRL",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "A start-up shows you a logistics technology at a high TRL. Why doesn't that tell you it will actually be adopted?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "A high TRL only shows that the technology works technically.",
+        "It doesn't show whether it pays off, or whether the infrastructure, regulation and skills to scale it exist."
+      ],
+      "model_answer": "A high TRL shows that the technology works, not that it pays off or has the infrastructure, rules and skills it needs to scale. Ready is not the same as adopted, and press releases often overstate how mature something is.",
+      "hint1": "Working in a pilot is one thing. What else does a technology need to spread?",
+      "hint2": "Think of cost, infrastructure, regulation and skills.",
+      "source_pages": "S5 p8, p15",
+      "status": "draft"
+    },
+    {
+      "id": "S5-03",
+      "session": 5,
+      "year": 2026,
+      "topic": "Technology scouting",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "What is technology scouting, and why is it especially useful for emerging technologies?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "It identifies technologies, mostly outside the firm, and brings that information into the organisation.",
+        "It is part of technology intelligence: awareness of technology threats and opportunities, supporting investments, acquisitions and trend monitoring.",
+        "It is most useful where the organisation has little internal know-how, as with emerging technologies."
+      ],
+      "model_answer": "Technology scouting identifies technologies and brings the information into the organisation. It is part of technology intelligence, which builds awareness of technology threats and opportunities, and supports acquisitions, investments and trend monitoring. It is especially useful for emerging technologies, where a company has little internal know-how.",
+      "hint1": "Who in a company knows about technologies that don't exist inside it yet?",
+      "hint2": "It's one part of a bigger 'technology intelligence' function.",
+      "source_pages": "S5 p10",
+      "status": "draft"
+    },
+    {
+      "id": "S5-04",
+      "session": 5,
+      "year": 2026,
+      "topic": "Scouting process",
+      "type": "Open",
+      "difficulty": "hard",
+      "question": "Walk me through the idealised technology scouting process. What happens in its stages, from start to decision?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Definition: objectives and search areas, based on what top management needs.",
+        "Methods and tools: choosing information sources, methods, tools and scouts.",
+        "Scouting: collecting and storing information.",
+        "Prioritisation: reducing the information and checking relevance and quality.",
+        "Evaluation: detailed analysis and interpretation, giving the data meaning.",
+        "Internalisation and decision making: decisions based on that interpretation."
+      ],
+      "model_answer": "It has six stages: definition of objectives and search areas, choice of methods, tools and scouts, the scouting itself (collecting and storing information), prioritisation (filtering for relevance and quality), evaluation (analysing and interpreting), and finally internalisation and decision making.",
+      "hint1": "It starts with what management wants to know and ends with a decision.",
+      "hint2": "Between collecting and deciding, the information is first filtered, then analysed.",
+      "source_pages": "S5 p11",
+      "status": "draft"
+    },
+    {
+      "id": "S5-05",
+      "session": 5,
+      "year": 2026,
+      "topic": "LCA standards",
+      "type": "MC",
+      "difficulty": "easy",
+      "question": "In which ISO standards is life cycle assessment (LCA) mainly standardised?",
+      "options": {
+        "A": "ISO 9001 and ISO 14001",
+        "B": "ISO 16290",
+        "C": "ISO 14040 and ISO 14044",
+        "D": "ISO 26000"
+      },
+      "correct": "C",
+      "key_points": [
+        "ISO 14040 and ISO 14044. (ISO 16290 is the standard for technology readiness levels.)"
+      ],
+      "model_answer": "ISO 14040 and ISO 14044. (ISO 16290 is the standard for technology readiness levels.)",
+      "hint1": "It's a pair of standards in the 14000 family.",
+      "hint2": "Both start with 1404.",
+      "source_pages": "S5 p25",
+      "status": "draft"
+    },
+    {
+      "id": "S5-06",
+      "session": 5,
+      "year": 2026,
+      "topic": "LCA vs. circular economy",
+      "type": "MC",
+      "difficulty": "easy",
+      "question": "How do LCA and the circular economy differ in how they look at a product's life?",
+      "options": {
+        "A": "LCA looks from cradle to grave, the circular economy from cradle to cradle",
+        "B": "LCA looks from cradle to cradle, the circular economy from cradle to grave",
+        "C": "LCA only looks at transport, the circular economy at production",
+        "D": "LCA only counts carbon, the circular economy only counts waste"
+      },
+      "correct": "A",
+      "key_points": [
+        "LCA follows a product from cradle to grave; the circular economy thinks from cradle to cradle, with materials going back into new products."
+      ],
+      "model_answer": "LCA follows a product from cradle to grave; the circular economy thinks from cradle to cradle, with materials going back into new products.",
+      "hint1": "Where does the product end up in each view?",
+      "hint2": "One ends in a 'grave', the other starts over.",
+      "source_pages": "S5 p26",
+      "status": "draft"
+    },
+    {
+      "id": "S5-07",
+      "session": 5,
+      "year": 2026,
+      "topic": "Four steps of an LCA",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "What are the four steps of a life cycle assessment, and what do you decide in the first one?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Goal and scope: the purpose, the product or process modelled, the functional unit and the system boundaries.",
+        "Inventory analysis: the inputs and outputs (materials, energy, transport, emissions, waste) at each life cycle step.",
+        "Impact assessment: the flows are turned into impact categories, e.g. kg CO₂e.",
+        "Interpretation: conclusions, how reliable they are, the hotspots and improvement options."
+      ],
+      "model_answer": "Goal and scope, inventory analysis, impact assessment and interpretation. In goal and scope you set the purpose, the product or process, the functional unit and the system boundaries. The inventory lists inputs and outputs per step, the impact assessment turns them into impact categories like kg CO₂e, and the interpretation draws conclusions, finds the hotspots and checks how reliable the results are.",
+      "hint1": "It goes from 'what do we study?' to 'what does it mean?'.",
+      "hint2": "Goal and scope, then inventory, then...",
+      "source_pages": "S5 p31, p32",
+      "status": "draft"
+    },
+    {
+      "id": "S5-08",
+      "session": 5,
+      "year": 2026,
+      "topic": "Foreground and background data",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "In an LCA, which of these is foreground data?",
+      "options": {
+        "A": "Generic emission factors for electricity from the ecoinvent database",
+        "B": "The real routes and volumes from your own suppliers",
+        "C": "Average truck emissions from a literature study",
+        "D": "Standard values for plastic production that come with the LCA software"
+      },
+      "correct": "B",
+      "key_points": [
+        "Foreground data is specific to your product or system, like real routes and volumes, collected from suppliers and logistics providers. For humanitarian organisations it is usually the bottleneck."
+      ],
+      "model_answer": "Foreground data is specific to your product or system, like real routes and volumes, collected from suppliers and logistics providers. For humanitarian organisations it is usually the bottleneck.",
+      "hint1": "Which one is about your own supply chain, not an average?",
+      "hint2": "It usually has to be collected with questionnaires.",
+      "source_pages": "S5 p34",
+      "status": "draft"
+    },
+    {
+      "id": "S5-09",
+      "session": 5,
+      "year": 2026,
+      "topic": "From flows to impact categories",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "How does an LCA get from a list of emissions to a score like 'climate change in kg CO₂e'?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Classification: each flow is assigned to the impact categories it affects (one flow can affect several).",
+        "Characterisation: each flow is multiplied by its characterisation factor and added up per category, so gases like methane count many times more than CO₂."
+      ],
+      "model_answer": "First classification: each emission is assigned to the categories it affects, and one flow can affect several. Then characterisation: each flow is multiplied by its characterisation factor and summed per category, so methane and nitrous oxide count many times more than CO₂. Normalisation and weighting come after, but they are optional.",
+      "hint1": "Two mandatory steps: sort, then convert.",
+      "hint2": "Each gas has a factor that turns its kilograms into CO₂ equivalents.",
+      "source_pages": "S5 p37, p38",
+      "status": "draft"
+    },
+    {
+      "id": "S5-10",
+      "session": 5,
+      "year": 2026,
+      "topic": "Food-aid case: local vs. global",
+      "type": "Open",
+      "difficulty": "hard",
+      "question": "In the food-aid case, a local supplier in Rwanda and a global supplier in Belgium were compared on eight impact categories. Why couldn't Sam simply conclude that buying local is more sustainable?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "No supplier wins on everything: there are trade-offs between categories (local lower on eutrophication and ecotoxicity, global lower on land and water use; local better on five of eight).",
+        "On climate change the two were a close call, only a few percent apart, so a carbon-only view would hide most of the differences.",
+        "Sam also has to weigh cost, time and reliability, quality and the local economy."
+      ],
+      "model_answer": "Because no supplier won on everything. Local was better on five of eight categories, global on three, and on climate change the two were only a few percent apart. Local was lower on eutrophication and ecotoxicity, global on land and water use, so a carbon-only view would hide most of the trade-offs. And Sam still has to weigh cost, time, quality and the local economy.",
+      "hint1": "Look at more than one impact category.",
+      "hint2": "How far apart were the two suppliers on climate change?",
+      "source_pages": "S5 p51, p52",
+      "status": "draft"
+    },
+    {
+      "id": "S5-11",
+      "session": 5,
+      "year": 2026,
+      "topic": "Food-aid case: hotspot ingredient",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "In the food-aid case, which ingredient was the biggest one for climate change, even though it is only a small part of the recipe?",
+      "options": {
+        "A": "Maize",
+        "B": "Soybeans",
+        "C": "Dried milk powder",
+        "D": "Sugar"
+      },
+      "correct": "C",
+      "key_points": [
+        "Dried milk powder: under a tenth of the food, but the biggest ingredient for climate change, particulate matter, eutrophication and ecotoxicity."
+      ],
+      "model_answer": "Dried milk powder: under a tenth of the food, but the biggest ingredient for climate change, particulate matter, eutrophication and ecotoxicity.",
+      "hint1": "Think of which ingredient comes from animals.",
+      "hint2": "It's the 8% one.",
+      "source_pages": "S5 p53",
+      "status": "draft"
+    },
+    {
+      "id": "S5-12",
+      "session": 5,
+      "year": 2026,
+      "topic": "Food-aid case: transport",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "In the food-aid case, how much did the ship from Belgium to Kenya add to the footprint of one bag?",
+      "options": {
+        "A": "Most of the climate impact of the bag",
+        "B": "Little: the trucks in East Africa mattered more",
+        "C": "About half of the total",
+        "D": "More than the agricultural production"
+      },
+      "correct": "B",
+      "key_points": [
+        "Little per bag. The trucks in East Africa mattered more, and the plastic bag was big for fossil and mineral resources."
+      ],
+      "model_answer": "Little per bag. The trucks in East Africa mattered more, and the plastic bag was big for fossil and mineral resources.",
+      "hint1": "Ships move a lot of weight per unit of fuel.",
+      "hint2": "The road legs were the bigger transport item.",
+      "source_pages": "S5 p53",
+      "status": "draft"
+    },
+    {
+      "id": "S5-13",
+      "session": 5,
+      "year": 2026,
+      "topic": "Total cost of ownership",
+      "type": "Open",
+      "difficulty": "easy",
+      "question": "What is total cost of ownership (TCO), and which cost components does it include?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "TCO is the full lifecycle cost of a product, beyond the purchase price.",
+        "Purchase price and installation (e.g. charging infrastructure).",
+        "Operating costs (fuel or electricity, insurance) plus maintenance and repair.",
+        "Resale value or disposal costs at the end."
+      ],
+      "model_answer": "TCO captures the full lifecycle cost of a product, not just the purchase price: purchasing, installation (like charging infrastructure), operating costs such as fuel and insurance, maintenance and repair, and resale or disposal at the end.",
+      "hint1": "Buyers often only look at the price tag. What comes after buying?",
+      "hint2": "Think from purchase to resale.",
+      "source_pages": "S5 p56, p57",
+      "status": "draft"
+    },
+    {
+      "id": "S5-14",
+      "session": 5,
+      "year": 2026,
+      "topic": "TCO of electric trucks",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "Why can an electric truck cost much more to buy but still have a lower total cost of ownership than a diesel truck?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Higher upfront cost (CAPEX): the vehicle costs several times as much, plus charging infrastructure.",
+        "Lower running costs: electricity is much cheaper than diesel, and fewer parts mean lower maintenance and repair costs.",
+        "Over enough kilometres the savings outweigh the higher price (break-even), helped by subsidies and a higher resale value."
+      ],
+      "model_answer": "The electric truck has a much higher purchase price plus charging infrastructure, but it saves every kilometre: electricity costs a fraction of diesel, it has fewer parts and lower repair costs, there are subsidies and the resale value is higher. After enough kilometres it reaches cost parity, so the lifetime cost can be lower.",
+      "hint1": "Split the costs into buying and running.",
+      "hint2": "What does it cost per kilometre, and what breaks less often?",
+      "source_pages": "S5 p57, p58",
+      "status": "draft"
+    },
+    {
+      "id": "S5-15",
+      "session": 5,
+      "year": 2026,
+      "topic": "Internal carbon price",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "What is an internal carbon price, and in which two forms does it exist?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "A company's own estimate of the price of one tonne of CO₂ equivalent.",
+        "Shadow price: purely notional, used in decisions.",
+        "Internal levy: an actual price charged inside the company."
+      ],
+      "model_answer": "It is a company's own, often hidden, price for one tonne of CO₂ equivalent. It exists as a shadow price, which is only notional and used in decisions, or as an internal levy that is actually charged. Many large companies use one, but few say what their price is.",
+      "hint1": "A price a company puts on its own emissions.",
+      "hint2": "One form is only on paper, the other is really paid.",
+      "source_pages": "S5 p61",
+      "status": "draft"
+    },
+    {
+      "id": "S5-16",
+      "session": 5,
+      "year": 2026,
+      "topic": "TCO+",
+      "type": "Open",
+      "difficulty": "hard",
+      "question": "What does TCO+ add to a classic TCO? Use the diesel versus electric forklift as an example.",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Externalities: environmental and social costs.",
+        "Wider factors: ESG and circular-economy impacts, strategic risks like resilience and geopolitics, and compliance with coming regulation.",
+        "Forklift example: the electric one has zero tailpipe (Scope 1) emissions on site and runs quietly (health, morale), while the diesel emits and is loud."
+      ],
+      "model_answer": "TCO+ adds what a pure cost view misses: externalities, ESG and circular economy impacts, strategic factors like resilience and geopolitical risk, and compliance with coming regulation. For forklifts, classic TCO already favours electric through lower energy and maintenance costs; TCO+ adds that it has no tailpipe emissions on site and is quiet, which matters for health and morale indoors.",
+      "hint1": "Classic TCO only counts money. What else matters for a sustainable decision?",
+      "hint2": "Think emissions on site, noise, regulation, resilience.",
+      "source_pages": "S5 p65",
+      "status": "draft"
+    },
+    {
+      "id": "S5-17",
+      "session": 5,
+      "year": 2026,
+      "topic": "Social return on investment",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "What is the social return on investment (SROI), and what is one weakness of social impact analysis?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "SROI turns social impact into one KPI: the monetised, discounted net benefit to stakeholders divided by the net investment, compared with a business-as-usual scenario.",
+        "One weakness, e.g.: subjective system boundaries and cause-effect assumptions; side effects and deadweight are hard to assess; niche projects look worse; indicators are hard to find; SROIs aren't comparable; easily monetised impact is favoured."
+      ],
+      "model_answer": "SROI turns social impact into one number: the monetised, discounted benefit to stakeholders divided by the investment, compared with a business-as-usual scenario. A weakness is that it depends on subjective boundaries and assumptions about cause and effect, and deadweight, effects that would have happened anyway, is hard to measure.",
+      "hint1": "It borrows the idea of ROI from finance.",
+      "hint2": "What would have happened without the project?",
+      "source_pages": "S5 p69, p70",
+      "status": "draft"
+    },
+    {
+      "id": "S7-01",
+      "session": 7,
+      "year": 2026,
+      "topic": "Why the last mile is difficult",
+      "type": "Open",
+      "difficulty": "easy",
+      "question": "Why is last-mile delivery so difficult? Name at least three reasons.",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "At least three valid reasons, e.g.: growing e-commerce and home deliveries, high customer demands, short lead times, planning difficulties, fragmented deliveries, delivery restrictions, environmental impact, cost pressure."
+      ],
+      "model_answer": "E-commerce and home deliveries keep growing, customers expect a lot with short lead times, planning is hard, deliveries are fragmented, cities restrict deliveries, and all of it comes with environmental impact and cost pressure.",
+      "hint1": "Think about what online shoppers expect.",
+      "hint2": "Many small parcels, many addresses, little time.",
+      "source_pages": "S7 p2",
+      "status": "draft"
+    },
+    {
+      "id": "S7-02",
+      "session": 7,
+      "year": 2026,
+      "topic": "Urban emissions",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "Roughly what share of global CO₂ emissions comes from urban areas?",
+      "options": {
+        "A": "About a tenth",
+        "B": "About a third",
+        "C": "About 70%",
+        "D": "Almost all of it"
+      },
+      "correct": "C",
+      "key_points": [
+        "About 70%. About a third of urban CO₂ comes from transport, and freight is a smaller but significant part of urban transport (more in Europe)."
+      ],
+      "model_answer": "About 70%. About a third of urban CO₂ comes from transport, and freight is a smaller but significant part of urban transport (more in Europe).",
+      "hint1": "Most people now live in cities.",
+      "hint2": "It's well over half.",
+      "source_pages": "S7 p7",
+      "status": "draft"
+    },
+    {
+      "id": "S7-03",
+      "session": 7,
+      "year": 2026,
+      "topic": "Customer requirements",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "In the survey on last-mile delivery, which requirement did the most customers rate as important?",
+      "options": {
+        "A": "Environmentally friendly delivery",
+        "B": "Same-day delivery",
+        "C": "Choosing the delivery time",
+        "D": "Click and collect"
+      },
+      "correct": "C",
+      "key_points": [
+        "Choosing the delivery time came first (about half of customers), followed by live updates and free delivery. Environmentally friendly delivery was far down the list."
+      ],
+      "model_answer": "Choosing the delivery time came first (about half of customers), followed by live updates and free delivery. Environmentally friendly delivery was far down the list.",
+      "hint1": "Customers care most about convenience.",
+      "hint2": "It's about when the parcel arrives.",
+      "source_pages": "S7 p10",
+      "status": "draft"
+    },
+    {
+      "id": "S7-04",
+      "session": 7,
+      "year": 2026,
+      "topic": "Attitude-behaviour gap",
+      "type": "MC",
+      "difficulty": "easy",
+      "question": "Customers say sustainability matters to them, but they rarely choose the sustainable delivery option. What is this called?",
+      "options": {
+        "A": "The rebound effect",
+        "B": "The attitude-behaviour gap",
+        "C": "Greenwashing",
+        "D": "The bullwhip effect"
+      },
+      "correct": "B",
+      "key_points": [
+        "The attitude-behaviour gap: customers want fast, free home delivery and return a lot, even if they say sustainability is important."
+      ],
+      "model_answer": "The attitude-behaviour gap: customers want fast, free home delivery and return a lot, even if they say sustainability is important.",
+      "hint1": "What people say versus what they do.",
+      "hint2": "A gap between two things.",
+      "source_pages": "S7 p9",
+      "status": "draft"
+    },
+    {
+      "id": "S7-05",
+      "session": 7,
+      "year": 2026,
+      "topic": "Measures for a sustainable last mile",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "The ways to make the last mile more sustainable fall into four groups. Name the groups and one measure for each.",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Infrastructure: bypasses and ring roads, or access restrictions by zone or time.",
+        "Better planning: consolidation, better route algorithms, off-peak or night delivery, micro depots.",
+        "Encouraging customer behaviour: alternative delivery locations, services and information, crowdshipping.",
+        "Other: alternative vehicles, delivery and servicing plans, greener packaging, multi-stakeholder initiatives."
+      ],
+      "model_answer": "Infrastructure, such as ring roads or access restrictions; better planning, such as consolidation, route optimisation, night delivery or micro depots; encouraging customer behaviour, such as parcel stations or crowdshipping; and other measures like cargo bikes and electric vehicles, delivery and servicing plans, greener packaging and multi-stakeholder initiatives.",
+      "hint1": "One group is about roads, one about planning, one about customers.",
+      "hint2": "The fourth group collects vehicles, packaging and partnerships.",
+      "source_pages": "S7 p13",
+      "status": "draft"
+    },
+    {
+      "id": "S7-06",
+      "session": 7,
+      "year": 2026,
+      "topic": "Access restrictions for trucks",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "A city wants to restrict truck access to its centre by zone or time. What can it achieve, and what problems should it expect?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "What it can achieve: less congestion, less noise at night, trucks kept off environmentally sensitive routes.",
+        "At least two problems, e.g.: hard to enforce; traffic shifts to other times and routes; deliveries become less efficient and can even add traffic; daytime congestion and night-time quiet conflict."
+      ],
+      "model_answer": "It can relieve congestion, cut night-time noise and keep trucks off sensitive routes. But restrictions are hard to enforce, push traffic to other times and routes, can make deliveries less efficient and even add traffic, and the goals conflict: fewer trucks in the day means more at night.",
+      "hint1": "If trucks can't come at one time, when do they come?",
+      "hint2": "Think about enforcement and side effects.",
+      "source_pages": "S7 p16",
+      "status": "draft"
+    },
+    {
+      "id": "S7-07",
+      "session": 7,
+      "year": 2026,
+      "topic": "Urban consolidation centres",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "Why have so many urban freight consolidation centres failed, and what did the Bristol scheme show?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Many trials failed because a commercially viable operation is hard to set up.",
+        "Bristol showed it can work: around two thirds fewer deliveries to the participating shops, fewer vehicle-kilometres, and most retailers reported lower costs and better service."
+      ],
+      "model_answer": "Because it is hard to run them in a commercially viable way, so many trials ended. Bristol showed it can work: deliveries to the participating shops fell by around two thirds, thousands of vehicle-kilometres were saved, and most retailers said costs went down and service got better.",
+      "hint1": "The idea works on paper. What makes it hard in practice?",
+      "hint2": "Who pays for the extra handling step?",
+      "source_pages": "S7 p18, p19",
+      "status": "draft"
+    },
+    {
+      "id": "S7-08",
+      "session": 7,
+      "year": 2026,
+      "topic": "Off-peak and night delivery",
+      "type": "Open",
+      "difficulty": "hard",
+      "question": "What are the benefits of moving urban deliveries to off-peak hours or the night, and what is the catch?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Trucks avoid congestion.",
+        "Off-hour delivery schemes (New York, Bogotá, São Paulo) cut freight CO₂ by roughly half to two thirds.",
+        "The catch: noise at night, so it conflicts with residents' night-time quiet."
+      ],
+      "model_answer": "Trucks avoid congestion, so off-hour delivery schemes in cities like New York, Bogotá and São Paulo cut freight CO₂ by roughly half to two thirds, and scaled up to all large cities the savings would be big, mostly in developing countries. The catch is night-time noise: less daytime congestion trades off against residents' quiet at night.",
+      "hint1": "What is a truck stuck in at 9 am that it isn't at 9 pm?",
+      "hint2": "Who is bothered by deliveries at night?",
+      "source_pages": "S7 p22, p16",
+      "status": "draft"
+    },
+    {
+      "id": "S7-09",
+      "session": 7,
+      "year": 2026,
+      "topic": "Micro depots",
+      "type": "MC",
+      "difficulty": "easy",
+      "question": "What is the main obstacle to micro depots in city centres?",
+      "options": {
+        "A": "They increase delivery distances",
+        "B": "Suitable space is scarce, and logistics providers compete for it",
+        "C": "They cannot be used with cargo bikes",
+        "D": "They raise CO₂ emissions"
+      },
+      "correct": "B",
+      "key_points": [
+        "Suitable space in dense areas is scarce and logistics providers compete for it; there are also legal questions like insurance and maintenance. Otherwise micro depots shorten trips and allow electric vehicles and cargo bikes."
+      ],
+      "model_answer": "Suitable space in dense areas is scarce and logistics providers compete for it; there are also legal questions like insurance and maintenance. Otherwise micro depots shorten trips and allow electric vehicles and cargo bikes.",
+      "hint1": "Think about city-centre real estate.",
+      "hint2": "Every parcel company wants the same spots.",
+      "source_pages": "S7 p24",
+      "status": "draft"
+    },
+    {
+      "id": "S7-10",
+      "session": 7,
+      "year": 2026,
+      "topic": "Crowdshipping",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "What is crowdshipping? Give one benefit and one challenge.",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Ordinary people or non-professional couriers deliver parcels during trips they are making anyway, often with their own vehicles.",
+        "Benefits: usually cheaper than couriers, flexible, saves extra delivery trips, often by bike or e-scooter.",
+        "Challenges: safety and reliability, trust between senders and carriers, legal and regulatory issues, transport and privacy rules."
+      ],
+      "model_answer": "Crowdshipping uses a network of ordinary people who take parcels along on journeys they make anyway. It is cheaper and more flexible than couriers and saves extra trips, often by bike or scooter. The challenges are safety, reliability and trust, plus legal and privacy rules for non-professional couriers.",
+      "hint1": "Who else is already driving through the city?",
+      "hint2": "Think about trust: would you hand your parcel to a stranger?",
+      "source_pages": "S7 p28, p29",
+      "status": "draft"
+    },
+    {
+      "id": "S7-11",
+      "session": 7,
+      "year": 2026,
+      "topic": "Delivery locations",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "Which of these is a 'pull' delivery option, where the customer goes to get the parcel?",
+      "options": {
+        "A": "Attended home delivery",
+        "B": "Unattended home delivery",
+        "C": "Delivery to the workplace",
+        "D": "Parcel station"
+      },
+      "correct": "D",
+      "key_points": [
+        "Parcel station (and click and collect). Home and workplace delivery are push options, where the parcel is brought to the customer."
+      ],
+      "model_answer": "Parcel station (and click and collect). Home and workplace delivery are push options, where the parcel is brought to the customer.",
+      "hint1": "In which option does the customer move, not the courier?",
+      "hint2": "Think of a locker at the station.",
+      "source_pages": "S7 p26",
+      "status": "draft"
+    },
+    {
+      "id": "S7-12",
+      "session": 7,
+      "year": 2026,
+      "topic": "Cargo bikes, drones and robots",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "What are the advantages and disadvantages of cargo bikes, drones and parcel robots for last-mile delivery?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Advantages: mostly emission-free, less congestion, can pass areas closed to motor vehicles, no driver's licence needed.",
+        "Disadvantages: short range, small capacity, weather dependency."
+      ],
+      "model_answer": "They are mostly emission-free, reduce congestion, can go where cars can't and need no licence. But their range and capacity are small and they depend on the weather. A study found cargo cycles could replace about a tenth of vans and cut urban logistics CO₂ substantially.",
+      "hint1": "Think small and electric.",
+      "hint2": "What happens on a long route, with a big load, in the rain?",
+      "source_pages": "S7 p33, p34",
+      "status": "draft"
+    },
+    {
+      "id": "S7-13",
+      "session": 7,
+      "year": 2026,
+      "topic": "Delivery and servicing plans",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "What is a delivery and servicing plan (DSP), and how does it reduce deliveries?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Several suppliers deliver through one lead supplier, often arranged via public procurement, consolidating inbound freight to offices and public buildings.",
+        "That means fewer, fuller deliveries, e.g. Ferrari in London combined every three loads into one."
+      ],
+      "model_answer": "A DSP channels the deliveries of several suppliers through one lead supplier, often arranged through public procurement, so an office, hospital or university gets fewer, fuller deliveries. In London, Ferrari combined three loads into one and a university cut its stationery deliveries by about four in five.",
+      "hint1": "Instead of four suppliers each driving to the building...",
+      "hint2": "One supplier takes the lead.",
+      "source_pages": "S7 p35",
+      "status": "draft"
+    },
+    {
+      "id": "S9-01",
+      "session": 9,
+      "year": 2026,
+      "topic": "Reed's regenerative model",
+      "type": "MC",
+      "difficulty": "easy",
+      "question": "In Reed's regenerative model, which order runs from the least to the most regenerative?",
+      "options": {
+        "A": "Sustainable design → restorative design → conventional practice → regenerative design → green buildings",
+        "B": "Conventional practice → green/high-performance → sustainable design → restorative design → regenerative design",
+        "C": "Green buildings → conventional practice → regenerative design → sustainable design → restorative design",
+        "D": "Restorative design → sustainable design → regenerative design → green buildings → conventional practice"
+      },
+      "correct": "B",
+      "key_points": [
+        "Conventional practice (minimum standards), green/high-performance, sustainable design (towards net zero), restorative design (back to pre-development conditions), regenerative design (human and natural systems co-evolving)."
+      ],
+      "model_answer": "Conventional practice (minimum standards), green/high-performance, sustainable design (towards net zero), restorative design (back to pre-development conditions), regenerative design (human and natural systems co-evolving).",
+      "hint1": "Sustainable design is in the middle, not at the end.",
+      "hint2": "Restoring comes before regenerating.",
+      "source_pages": "S9 p5",
+      "status": "draft"
+    },
+    {
+      "id": "S9-02",
+      "session": 9,
+      "year": 2026,
+      "topic": "Doing better vs. doing good",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "What is the difference between 'doing better' and 'doing good' in regenerative business innovation?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Doing better: conventional, experimental and sustainable approaches up to sustainability and net zero; less harm, but still extractive, fragmented, linear take-make-waste.",
+        "Doing good / net-positive: restorative and regenerative approaches.",
+        "These are systemic: holistic circular design, multi-generational goals, less energy and materials, collaboration and inclusion, a living-systems approach."
+      ],
+      "model_answer": "Doing better means reducing harm, up to sustainability and net zero, but the basis stays extractive and linear. Doing good, or net-positive, means restorative and regenerative models that actively improve people and planet: systemic, circular, multi-generational and collaborative, guided by living systems.",
+      "hint1": "Is net zero the end point?",
+      "hint2": "One reduces harm, the other adds value back.",
+      "source_pages": "S9 p6",
+      "status": "draft"
+    },
+    {
+      "id": "S9-03",
+      "session": 9,
+      "year": 2026,
+      "topic": "Regenerative food system",
+      "type": "Open",
+      "difficulty": "easy",
+      "question": "What is a regenerative food system?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "A holistic farming approach that restores soil health, increases biodiversity, improves water cycles and makes ecosystems more resilient.",
+        "It goes beyond sustainability by actively improving ecosystems, for the environment and for communities."
+      ],
+      "model_answer": "A holistic farming and food approach that restores soil health, increases biodiversity, improves water cycles and makes ecosystems more resilient. It goes beyond sustainability by actively improving the ecosystem, for the environment and for communities.",
+      "hint1": "It starts with the soil.",
+      "hint2": "Not just less damage, but actively improving.",
+      "source_pages": "S9 p7",
+      "status": "draft"
+    },
+    {
+      "id": "S9-04",
+      "session": 9,
+      "year": 2026,
+      "topic": "Soil degradation",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "According to the slides, roughly what share of the world's soils is already degraded?",
+      "options": {
+        "A": "About a tenth",
+        "B": "About a third",
+        "C": "About two thirds",
+        "D": "Over 90%"
+      },
+      "correct": "B",
+      "key_points": [
+        "About a third today, and over 90% could be degraded by 2050."
+      ],
+      "model_answer": "About a third today, and over 90% could be degraded by 2050.",
+      "hint1": "The 2050 projection is much higher than today's figure.",
+      "hint2": "It's one in three.",
+      "source_pages": "S9 p9",
+      "status": "draft"
+    },
+    {
+      "id": "S9-05",
+      "session": 9,
+      "year": 2026,
+      "topic": "Blue Hill: the lamb problem",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "What did Dan Barber learn from the 'lamb problem' at Blue Hill?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Small changes like one new dish don't change the system: you have to rethink the menu entirely.",
+        "Be open about failures and compare what an idea promises with what happens in practice (farm-to-table didn't work even at a farm)."
+      ],
+      "model_answer": "The lamb dish took months of work and sold out in under an hour, so small menu changes don't change the system; you have to rethink the whole menu. He also learned to be open about failure, since farm-to-table didn't work even at a farm, and to compare what an idea promises with what happens in practice.",
+      "hint1": "Months of work, gone in one evening.",
+      "hint2": "Changing one dish versus changing the whole menu.",
+      "source_pages": "S9 p13",
+      "status": "draft"
+    },
+    {
+      "id": "S9-06",
+      "session": 9,
+      "year": 2026,
+      "topic": "Blue Hill: learnings for logistics",
+      "type": "Open",
+      "difficulty": "hard",
+      "question": "What can logistics learn from the Blue Hill model about changing a whole system?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Systemic change needs strategic partnerships along the entire supply chain, with more transport, data exchange and collaboration.",
+        "Innovation becomes architectural: rethinking the system (menu, supply and demand) rather than single components.",
+        "It needs skills, training and leadership; system thinking is in short supply."
+      ],
+      "model_answer": "That systemic change is possible, but it needs strategic partnerships along the whole supply chain, more transport and data exchange, and collaboration across many activities. Innovation becomes architectural: you rethink the system, like the menu, not single parts. And it needs trained, empowered people, while system-thinking skills are scarce.",
+      "hint1": "Blue Hill changed its suppliers, not just one dish.",
+      "hint2": "Think partnerships, architecture, skills.",
+      "source_pages": "S9 p18",
+      "status": "draft"
+    },
+    {
+      "id": "S9-07",
+      "session": 9,
+      "year": 2026,
+      "topic": "Ostrom and the commons",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "What did Elinor Ostrom show about the 'tragedy of the commons'?",
+      "options": {
+        "A": "Communities can successfully govern shared resources with rules they set themselves",
+        "B": "Shared resources can only be protected by privatising them",
+        "C": "Only governments can stop the overuse of common resources",
+        "D": "Environmental destruction is an unavoidable result of human nature"
+      },
+      "correct": "A",
+      "key_points": [
+        "Communities can successfully govern shared resources with their own rules (eight design principles); she won the Nobel Prize in Economics in 2009. Environmental destruction is not inevitable."
+      ],
+      "model_answer": "Communities can successfully govern shared resources with their own rules (eight design principles); she won the Nobel Prize in Economics in 2009. Environmental destruction is not inevitable.",
+      "hint1": "She studied small local communities.",
+      "hint2": "She disagreed that destruction is inevitable.",
+      "source_pages": "S9 p20",
+      "status": "draft"
+    },
+    {
+      "id": "S9-08",
+      "session": 9,
+      "year": 2026,
+      "topic": "Why cascading fails",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "Why does 'cascading' sustainability standards down the supply chain usually fail?",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "The pressure gets lost: first-tier suppliers are overloaded (capacity, deadlines) and don't check their own suppliers.",
+        "The manufacturer has no contract with lower tiers, which are least known, face no public pressure, are least equipped and serve many supply chains."
+      ],
+      "model_answer": "Because the pressure gets lost on the way: orders exceed capacity, first-tier suppliers are too stretched to check their own suppliers, the manufacturer has no contract with the lower tiers, those suppliers are unknown and poorly equipped, and they serve many supply chains at once.",
+      "hint1": "Who has a contract with whom?",
+      "hint2": "Think of the foam maker behind the seat maker behind the carmaker.",
+      "source_pages": "S9 p23",
+      "status": "draft"
+    },
+    {
+      "id": "S9-09",
+      "session": 9,
+      "year": 2026,
+      "topic": "Pushing sustainability upstream",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "A carmaker works with competitors and major suppliers to develop an industry-wide sustainability standard. Which of Villena and Gioia's four approaches is this?",
+      "options": {
+        "A": "Direct",
+        "B": "Indirect",
+        "C": "Collective",
+        "D": "Global"
+      },
+      "correct": "C",
+      "key_points": [
+        "Collective. Direct = set and monitor targets for first-tier suppliers about second-tier ones; indirect = delegate lower-tier management to first-tier suppliers; global = work with international organisations and NGOs."
+      ],
+      "model_answer": "Collective. Direct = set and monitor targets for first-tier suppliers about second-tier ones; indirect = delegate lower-tier management to first-tier suppliers; global = work with international organisations and NGOs.",
+      "hint1": "Who is the carmaker working with here?",
+      "hint2": "Several companies acting together.",
+      "source_pages": "S9 p24",
+      "status": "draft"
+    },
+    {
+      "id": "S9-10",
+      "session": 9,
+      "year": 2026,
+      "topic": "Partnerships in climate logistics",
+      "type": "Open",
+      "difficulty": "hard",
+      "question": "Why does decarbonising logistics need partnerships across companies and sectors? Give two examples from the session.",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "No single actor controls transport and energy infrastructure, vehicle production and fleet renewal, so they must be aligned through partnerships.",
+        "Two examples, e.g.: collaborative freight networks raising fill rates (from about two thirds to over 80%); hydrogen supply partnerships for aircraft (Airbus); a shared EU CO₂ pipeline and storage network; buyers' alliances for grids and renewables."
+      ],
+      "model_answer": "Because the pieces belong to different players: energy and transport infrastructure, vehicles and fleets must move together, and no one controls them all. Examples: sharing freight capacity could raise fill rates from about two thirds to over 80%, hydrogen aircraft depend on fuel partners supplying hydrogen in the right place and quantity, and a shared EU CO₂ pipeline network has to be built by emitters, carriers and storage operators together.",
+      "hint1": "Can one truck company build the grid it needs?",
+      "hint2": "Think of fill rates, hydrogen supply, CO₂ pipelines.",
+      "source_pages": "S9 p34",
+      "status": "draft"
+    },
+    {
+      "id": "S9-11",
+      "session": 9,
+      "year": 2026,
+      "topic": "Partnerships in the last mile",
+      "type": "Open",
+      "difficulty": "medium",
+      "question": "Name three kinds of strategic partnership in last-mile logistics and what each one does.",
+      "options": null,
+      "correct": null,
+      "key_points": [
+        "Three of: urban freight consolidation (shared terminal), micro depots (small urban hubs for cargo bikes or EVs), crowd shipping, delivery and servicing plans (one lead supplier), multi-stakeholder initiatives or buyers' alliances, each with what it does."
+      ],
+      "model_answer": "For example: urban freight consolidation, where carriers pool their city-bound flows through one terminal; micro depots, small hubs near the centre from which cargo bikes do the final drops; and delivery and servicing plans, where several suppliers deliver through one lead supplier. Crowd shipping and multi-stakeholder initiatives are others.",
+      "hint1": "Who could share trucks, depots or deliveries?",
+      "hint2": "Think consolidation, depots, lead suppliers.",
+      "source_pages": "S9 p33",
+      "status": "draft"
+    },
+    {
+      "id": "S9-12",
+      "session": 9,
+      "year": 2026,
+      "topic": "Emerging organisational forms",
+      "type": "MC",
+      "difficulty": "medium",
+      "question": "Which of these is an emerging organisational form in the shift towards decentralised purpose and decisions?",
+      "options": {
+        "A": "Cooperative",
+        "B": "Foundation",
+        "C": "Family firm",
+        "D": "B-corporation"
+      },
+      "correct": "D",
+      "key_points": [
+        "B-corporation, a purpose-driven firm that puts social or environmental impact next to financial goals. Cooperatives, foundations and family firms are the traditional forms; other emerging ones are impact investing, flat hierarchies and platform organisations."
+      ],
+      "model_answer": "B-corporation, a purpose-driven firm that puts social or environmental impact next to financial goals. Cooperatives, foundations and family firms are the traditional forms; other emerging ones are impact investing, flat hierarchies and platform organisations.",
+      "hint1": "Three of these have existed for a very long time.",
+      "hint2": "It's a certification for purpose-driven companies.",
+      "source_pages": "S9 p21",
+      "status": "draft"
+    }
+  ]
+}

@@ -512,6 +512,403 @@
    ]
   },
   {
+   "code": "S5",
+   "title": "Session 5: Technology assessment (scouting, LCA with the food-aid case, TCO, social impact)",
+   "pages": [
+    {
+     "page": 6,
+     "text": "Scouting technologies at early readiness levels / DEMONSTRATOR / Dynamic in-road charging / Trucks charge while driving, via coils or rails in / the road. / PILOT / Onboard carbon capture / Ships capture CO₂ from exhaust and offload it / in port. / FIRST PLANTS / Synthetic e-fuels / E-methanol and e-kerosene from green / hydrogen and CO₂. / PILOT / Autonomous freight / Driverless hub-to-hub trucks and remotely / operated vessels. / PLANNING / Underground freight tubes / Automated tunnels moving goods between / hubs and cities. / PROTOTYPE / Cargo airships / Heavy, bulky loads to remote sites without / roads or ports."
+    },
+    {
+     "page": 8,
+     "text": "Technology readiness levels (TRL) / What it is: a nine-step scale that rates how mature a technology is, / from basic principles observed (TRL 1) to a system proven in real / operation (TRL 9). / Origins: developed at NASA in the 1970s to manage risk in space / programmes, and extended to nine levels in the 1990s. / Spread: adopted by the US Department of Defense, ESA and the / European Commission, which uses it in Horizon Europe; standardised / as ISO 16290. / Use cases: funders, investors and managers use TRLs to compare / options, plan pilots and decide when to scale up. / Limits: a high TRL shows that a technology works, not that it pays off / or has the infrastructure, rules and skills it needs to scale."
+    },
+    {
+     "page": 10,
+     "text": "Technology Scouting: A component of Tech Intel / Trawl / Scan / Mine / Monitor / Intelligence  provision / Know / (Internal) / Don’t Know / (External) / Intelligence  Awareness / Know / Don’t Know / • Tech scouting identifies technologies and / incorporates the information into the organization, / (Rohrbeck 2007 & Wolff 1992). / • Tech scouting is part of Technology intelligence: / provides an organization with the capability to capture / and deliver information to develop an awareness of / technology threats and opportunities” (Mortara et al / 2009). / • Tech scouting supports technology acquisitions, / investments, monitoring trends / • Technology scouting is particularly useful for / emerging technologies of which organizations have / little internal know-how."
+    },
+    {
+     "page": 11,
+     "text": "The idealized scouting process consists of six stages / Definition / Methods and / tools / Scouting / Prioritization / Evaluation / Internalization & / decision / making / Collection and / storage of / information. / Definition of / objectives and / search areas and / therefore output, / based on the / requirements for / intelligence from / top management. / Selection of / information / sources, / methods, tools / and scouts. / Reduction of the / quantity of / information, / checking the / relevance for the / company while / assessing its / quality. / Detailed / analysis and / interpretation / of the / information / collected. Data / is given / meaning. / Decisions are / taken based on / the relationship / between the / organization and / their / interpretation of / the environment / intelligence."
+    },
+    {
+     "page": 12,
+     "text": "Example : Scouting digital building technologies / Toetzke, M., Windeck, S., Nakhle, C., / & Meuer, J. (2020). Digital Trends in / the Building Industry (ETH Industry / Report, Issue."
+    },
+    {
+     "page": 15,
+     "text": "Technology scouting: benefits and shortcomings / Benefits / Early warning: Spots opportunities and threats before they reach / the market, and before competitors act on them. / Better investment timing: Widens the set of options and helps / avoid lock-in, for example when planning fleet or site renewals. / Access to outside know-how: Builds links to start-ups, / universities and suppliers, and opens the door to joint pilots. / Input for strategy and policy: Gives managers and policymakers / a shared view of what is coming and what it will need. / Shortcomings / Hype and bias: Press releases and renderings often overstate / maturity; some showcase projects quietly end. / Ready is not the same as adopted: A high TRL says little about / cost, infrastructure, regulation or the skills needed to scale. / Findings rarely reach decisions: Scouting takes time and / money, and its results get lost without a clear owner and budget. / Narrow lens: Focusing on technology misses new business / models, partnerships and organisational change."
+    },
+    {
+     "page": 17,
+     "text": "GROUP WORK / MSB (maize-soy blend) / Fortified, with milk powder · 1.5 kg / bag / OBJECTIVE / DECISION / ALTERNATIVES / A humanitarian food aid / organization (HFAO) needs / fortified MSB for displaced / children in South Sudan. / Where should / HFAO buy the / MSB? / A supplier in East Africa / Rwanda · by truck / A supplier in Europe / Belgium · ship to Kenya, then truck / Sam / Procurement lead, HFAO / played by me / WHAT MATTERS TO SAM / 1. Which supplier is more environmentally sustainable? (most / important) / 2. What social or economic advantages does each supplier / bring? / MSB / Meet Sam: where should HFAO buy?"
+    },
+    {
+     "page": 19,
+     "text": "Questions Sam may ask / GROUP WORK / Where are the ingredients coming from? / How are they transported and stored? / How is the MSB produced, stored and / transported by the supplier? / How is it used at the camp, and how is / the packaging disposed of? / How reliable is the supply chain? Will the / product arrive when needed? / What social and economic value does it / add locally? / And what impact do all these steps have on the environment? / Remember the triple bottom line: a decision that is better for the environment may have economic or social trade-offs."
+    },
+    {
+     "page": 20,
+     "text": "Pitch time: who convinces Sam? / PITCHES / Team Local / ≈5 min pitch + questions / Team Global / ≈5 min pitch + questions / Sam decides / Which supplier appears more sustainable, and why? / MAKE A GUESS / Which life cycle step causes the most greenhouse gas / emissions per bag of MSB? / Packaging production / Agricultural production / Processing / Transport / Storage / Use & disposal"
+    },
+    {
+     "page": 23,
+     "text": "Introduction: Life Cycle Assessment in supply chains / Processing at / manufacturer / Wholesaler / Humanitarian / organization’s warehouse / Beneficiaries / Sea transport / Sea transport / Air transport / Road transport / Road transport / Raw material extraction / / agricultural production / retailer / wholesaler / processing / / manufacturing / raw material extraction / / agricultural production / consumer / disposal / Sea transport / sea / transport / sea / transport / sea / transport / road / transport / road / transport / Emissions are embedded / end-to-end within supply / chains"
+    },
+    {
+     "page": 24,
+     "text": "Introduction: Life Cycle Assessment in supply chains / 1Emissions are embedded / end-to-end within supply / chains / AIR / N / P / LAND / WATER / Processing at / manufacturer / Wholesaler / Humanitarian / organization’s warehouse / Beneficiaries / Sea transport / Sea transport / Air transport / Road transport / Road transport / Raw material extraction / / agricultural production / retailer / wholesaler / processing / / manufacturing / raw material extraction / / agricultural production / consumer / disposal / Sea transport / sea / transport / sea / transport / sea / transport / road / transport / road / transport"
+    },
+    {
+     "page": 25,
+     "text": "What is Lifecycle Assessment (LCA)? Is it useful? / • / LCA is the factual analysis of a product's entire life / cycle from a sustainability perspective. / • / LCA spans from cradle to grave / • / Each part of the product's life cycle, from extraction of / raw materials in the environment, to production, / distribution, use and waste have an impact on the / environment / • / In LCA, assessments are typically focused on the / environmental sustainability / • / Recent extension also attempt to analyze social or / economic sustainability of a product or process (e.g., / social LCA) / • / LCA is standardized primarily in ISO 14040 and ISO / 14044"
+    },
+    {
+     "page": 26,
+     "text": "Difference between LCA & Circular Economy? / Cradle-to- / Grave / (LCA) / Cradle-to- / Cradle / (CE)"
+    },
+    {
+     "page": 27,
+     "text": "What is LCA, Why is it done, how has it developed / LCA is performed to understand the contribution of life cycle stages on the overall environmental / load of products, usually with the objective to either — / and/or / Identify and prioritize / improvement opportunities / Examples: / • / See how sustainable your product is / • / Which parts of the process / contribute the most / Compare similar products/ / flows with each other / Examples: / • / Analyze two products / • / See how changes in design effect / overall sustainability"
+    },
+    {
+     "page": 28,
+     "text": "LCA research developed quickly in the last decades / life cycle / environmental / impact assessment / developed / developed from / energy analysis to / comprehensive / environmental / burden analysis / social-LCA & / consequential LCA / become / increasingly / popular / life cycle costing / models introduced / scope of LCA / broadened to / include / comprehensive / models - (LCSA) / 1980s / 1970s / 1990s / 2000s / 2010s"
+    },
+    {
+     "page": 29,
+     "text": "What is LCA, Why is it done, how has it developed / LCA analysis can be carried out manually (i.e. with excel), however they are typically done using a / software -> many commercial options available, tends to be expensive, especially considering / additional databases"
+    },
+    {
+     "page": 30,
+     "text": "Who uses Life Cycle Assessment? / • / Historically often used by Marketing Departments / • / Measure the environmental benefits of the organization's processes or / products / • / But LCA results are often difficult to communicate / • / In recent years, sustainability has started to become more embedded in / organizations, in which LCA is used to monitor and measure / environmental impacts / • / Sustainability is becoming a tool to create value / • / Methodology underlying Environmental Product Declarations (EPD) / • / GreenClaims initiative had asked for proof of environmental benefit based / on LCA"
+    },
+    {
+     "page": 31,
+     "text": "LCA is carried out in four steps / GOALANDSCOPE / INVENTORY / IMPACTASSESSMENT / RESULTSINTERPRETATION / What is the purpose of this study? What is the / product or process to be modeled? / What inputs and outputs are included in each step / of the life cycle of the product or service? / What are the emissions and resultant / environmental impacts of the life cycle of the / product or service? / What conclusions can be drawn? How valid are / your results? Which processes have the highest / contribution?"
+    },
+    {
+     "page": 32,
+     "text": "Life cycle analysis / Source: Jungbluth und König, 2014 / Life Cycle / Inventory / Activities / • Product system is / defined and targets are / set for the life cycle / assessment / • Functional unit is / defined / • Description of the / physical properties of / the product: / • Technical inputs and / outputs of all / processes, emissions, / resource utilization / • Assessment of the / impact of physical flows / on the environment and / integration of impacts / on indicators (e.g. / impacts on climate / change) / • Identification of relevant / material flows and / processes for / environmental impacts / • Basis to improve the / environmental / performance of product / or company / Example / beverage / production / • Functional unit/system / limit: Production of 1 / litre of carbonated / water for consumption / incl. extraction, / treatment, distribution, / transport, cooling / • Extraction of data for / resource use from / ecoinvent database (for / different forms of water / treatment and / containers (glass vs. / PET)) / • Result: Important / influence of energy mix / (pumps) and distribution / network for drinking / water / • Important influence of / transport, bottle / production and cooling / on bottled water / • Conversion of inputs / and outputs into / environmental impact / points quantifying / environmental impact / Impact / Assessment / Results / Interpretation / Goal & / Scope"
+    },
+    {
+     "page": 33,
+     "text": "LCA looks at the full life cycle of a product / Resources / Processing / Manufacturing / Distribution / Use / End of life / Full life / cycle of a / product / Inputs: materials, / energy, water, land / Outputs: emissions to / air, water, soil, as well / as waste"
+    },
+    {
+     "page": 34,
+     "text": "LCA data: what you need and where it comes from / Foreground data / • / Specific to your product or system / (e.g., item specification, routes, / volumes) / • / Often not available in databases / • / Collected through questionnaires / with suppliers, manufacturers and / logistics providers / Background data / • / Generic data for materials, energy, / transport and waste management / • / Available in background databases, / usually combined with LCA / software / • / Also from literature and / organizational reports / LCA SOFTWARE / SimaPro · Sphera (GaBi) · openLCA · / Umberto / DATABASES / ecoinvent (generic) · Agribalyse / (agriculture/food) · sector / databases, e.g., the emission factor / database from the ICRC/CAA / humanitarian LCA project / For humanitarian organizations the bottleneck is usually foreground data: supplier information, real routes and volumes, / and what happens at the end of life in the field."
+    },
+    {
+     "page": 35,
+     "text": "The 16 impact categories of the Environmental Footprint / The EU’s recommended LCA method: each life cycle flow is converted into 16 midpoint impact categories, grouped here by what they damage. / Climate / Climate change / kg CO₂ eq / Human health / Ozone depletion / kg CFC-11 eq / Ionising radiation / kBq U-235 eq / Photochemical ozone / formation / kg NMVOC eq / Particulate matter / disease incidence / Human toxicity, cancer / CTUh / Human toxicity, non-cancer / CTUh / Ecosystems / Acidification / mol H⁺ eq / Eutrophication, freshwater / kg P eq / Eutrophication, marine / kg N eq / Eutrophication, terrestrial / mol N eq / Ecotoxicity, freshwater / CTUe / Land use / dimensionless (Pt) / Resources / Water use / m³ world eq / Resource use, fossils / MJ / Resource use, minerals & / metals / kg Sb eq / Source: European Commission, JRC (2021), Environmental Footprint method EF 3.1. Grouping by area of protection is simplified; climate change affects both health and ecosystems."
+    },
+    {
+     "page": 36,
+     "text": "LCA logic / LIFE CYCLE ASSESSMENT / Activity data / × / Emission factor / = / GHG emissions / Climate change / Activity data / × / Emission factor / = / Pollutants to water / Freshwater ecotoxicity / Activity data / × / Emission factor / = / Fossil resources used / Fossil resource scarcity / IMPACT CATEGORIES / LCA models many flows over the whole life cycle and converts them, via characterization factors, into several impact categories – so it / reveals trade-offs that a CO₂-only view hides."
+    },
+    {
+     "page": 37,
+     "text": "Impact assessment in detail: from flows to impact categories / EXAMPLE: FERTILIZING A MAIZE FIELD / CO₂ / carbon dioxide, from diesel (to air) / N₂O / nitrous oxide, from fertilizer (to air) / NH₃ / ammonia, from fertilizer (to air) / NO₃⁻ / nitrate, run-off (to water) / PO₄³⁻ / phosphate, run-off (to water) / 1  INVENTORY: elementary flows / Climate change / Particulate matter / Acidification / Eutrophication, terrestrial / Eutrophication, marine / Eutrophication, freshwater / 2  CLASSIFICATION / Which categories does each flow affect? One / flow can affect several. / 3  CHARACTERIZATION / Each flow × its / characterization factor / (CF), added up per / category. / EF 3.1 provides the CFs / for all 16 categories. / Impact score = Σ (flow × CF) / Simplified: only the main flows and links are shown. Based on the EF 3.1 method (European Commission, JRC)."
+    },
+    {
+     "page": 38,
+     "text": "Characterization in numbers: the truck factor / LCA · EF 3.1 / EXAMPLE: CLIMATE CHANGE FROM 1 TONNE-KM BY TRUCK (ILLUSTRATIVE) / Flow (to air) / Amount per tkm / CF (kg CO₂e per kg) / Result (kg CO₂e) / CO₂, fossil / 0.170 kg / 0.170 / CH₄, fossil (methane) / 0.0001 kg / 29.8 / 0.003 / N₂O (nitrous oxide) / 0.00001 kg / 0.003 / Climate change per tonne-km =  0.170 + 0.003 + 0.003  ≈  0.176 kg CO₂e / IMPACT ASSESSMENT STEPS (ISO 14044) / Classification / MANDATORY / assign flows to categories / Characterization / MANDATORY / flow × CF, summed per category / Normalization / OPTIONAL / compare with a reference, e.g., one person’s yearly / impact or a planetary boundary / Weighting / OPTIONAL / combine all categories into one EF single score / x / x / x / = / = / ="
+    },
+    {
+     "page": 39,
+     "text": "“Normalized to average world citizen”? / • / Purpose: puts all impact categories on one scale to show which / matters most / • / Method: category result ÷ per-person reference value → person- / equivalents / • / Recommended: per-person basis rather than regional or global totals / (ILCD Handbook) / • / Reference values: normalization set of the chosen LCIA method (e.g. / ReCiPe, EF, IMPACT World+) / • / Example (JRC EF global, 2010): climate change ≈ 8,400 kg CO₂-eq; / acidification ≈ 55.6 mol H⁺-eq per person-year / • / Planetary boundaries: divide by each person's share of the safe / operating space → shows absolute, not relative, sustainability / • / Challenge: reference year and region (EU vs. global) can change the / results"
+    },
+    {
+     "page": 42,
+     "text": "RECIPE BY WEIGHT · 1.5 KG OF FOOD PER BAG / 55% / 24% / 8% / 3% / 9% / 55% / Maize / = ______ kg / 24% / Soybeans / = ______ kg / 8% / Dried milk powder / = ______ kg / 3% / Soybean oil / = ______ kg / 9% / Sugar / = ______ kg / 1% / Vitamins & minerals / = ______ kg / kg in the bag = % of the food × 1.5 kg / SAME RECIPE, DIFFERENT FARMS / Local supplier: grown and processed in East Africa / Global supplier: grown and processed in Europe / So each ingredient has a different factor for each team. / PLUS PACKAGING / 0.2 kg metalized plastic bag, in a carton box / What travels: 1.5 kg food + 0.2 kg packaging = 1.7 kg / per bag / Vitamins & minerals (1%) are counted in blending. / MSB / What is in one bag of MSB?"
+    },
+    {
+     "page": 43,
+     "text": "Local supplier / Rwanda · East Africa / No ship / Truck Rwanda → South / Sudan / 1,250 km / Truck to the distribution site / 540 km / Global supplier / Belgium · Europe / Ship Belgium → Kenya / 11,500 km / Truck Kenya → South / Sudan / 1,850 km / Truck to the distribution site / 540 km / WE COUNT, PER BAG OF MSB / Ingredients · transport to the factory & blending · packaging · ship and trucks · storage, cooking & disposal / Distances are rounded and simplified for the exercise. / Two suppliers, two routes to South Sudan"
+    },
+    {
+     "page": 44,
+     "text": "Goal and scope / One bag of MSB, local or global / Inventory / Fertilizer, diesel, water … → / emissions / Impact assessment / EF 3.1 turns emissions into / impact categories / Interpretation / Which supplier is better, and / why? / NOW: EIGHT IMPACT CATEGORIES, ONE PER PERSON / PER TWO PEOPLE IN EACH TEAM / Climate change / greenhouse gases that heat the / planet / Fossil resource scarcity / oil, gas and coal used up / Mineral resource / scarcity / metals and minerals used up / Particulate matter / fine dust that harms health / Water use / water used, weighted by how / scarce it is locally / Land use / land occupied and soil quality lost / Eutrophication / fertilizer runoff that makes rivers / and lakes overgrow with algae / Freshwater ecotoxicity / harm to rivers and lakes from / pesticides and chemicals / How we measure: LCA with EF 3.1"
+    },
+    {
+     "page": 46,
+     "text": "Each ingredient = kg in the bag × factor / Part 1: five ingredients, then add them up / Blending · packaging = 1.5 kg × factor · 0.2 kg × factor / Part 2: blending includes trucking the ingredients to the factory / Transport (each leg) = 1.7 kg ÷ 1,000 × km × factor / Ship or truck: the km are on your sheet / Total per bag = ingredients + all supply chain rows / Storage, cooking & disposal is given / YOUR STEPS / • / Take your impact sheet: all factors are on it / • / Part 1: the five ingredients / • / Part 2: the supply chain, then the total per / bag / • / Write your total and biggest row on the team / sheet / WHY 1.7 ÷ 1,000? / Transport factors are per tonne-km. One bag with its / packaging weighs 1.7 kg = 0.0017 tonnes. / Round every row to the decimals on your sheet. / How to calculate: two parts / GROUP WORK"
+    },
+    {
+     "page": 51,
+     "text": "RESULTS / Impact (per bag) / Team Local / Team Global / Better / Gap / Biggest gap / Climate change / kg CO₂e / 3.45 / 3.60 / Local / 4% / Transport: global higher / Fossil resource scarcity / MJ / 31.8 / 38.3 / Local / 17% / Transport: global higher / Mineral resource scarcity / mg Sb eq / 11.95 / 11.46 / Global / 4% / Soybeans: local higher / Particulate matter / points / Local / 15% / Transport: global higher / Water use / liters / 1,623 / 1,396 / Global / 14% / Sugar: local higher / Land use / points / 314.3 / 233.2 / Global / 26% / Maize: local higher / Eutrophication / mg P eq / Local / 39% / Maize: global higher / Freshwater ecotoxicity / CTUe / 105.5 / 247.1 / Local / 57% / Maize: global higher / Local is better on 5 of 8, global on 3. Climate change and minerals are close calls (pink). It depends on what Sam values most. / Results: no supplier wins on everything"
+    },
+    {
+     "page": 52,
+     "text": "Carbon alone doesn’t tell the whole story / RESULTS / +4% / +17% / –4% / +15% / –14% / –26% / +39% / +57% / Climate change / Fossil resource scarcity / Mineral resource scarcity / Particulate matter / Water use / Land use / Eutrophication / Freshwater ecotoxicity / GAP BETWEEN THE TWO SUPPLIERS, PER BAG OF MSB / ◄Global lower / Local lower ► / On climate change, it is a close call: 3.45 vs. / 3.60 kg CO₂e per bag, only 4% apart. / Other impacts differ by up to 57%, and not in the / same direction: local is lower on eutrophication and / ecotoxicity, global on land and water use. / A carbon-only view would hide most of the / trade-offs. And Sam still has to weigh cost, time, / quality and the local economy. / Gap = difference between the two totals as a share of the higher one, from the team sheets. Simplified, illustrative example."
+    },
+    {
+     "page": 53,
+     "text": "MAIN FINDINGS / What is in the bag / Dried milk powder is only 8% of the / food, but the biggest ingredient for / climate change, particulate matter, / eutrophication and ecotoxicity. / Where it is grown / East African sugar drives the local / water use; East African maize the / land use. European maize and / soybeans drive the global ecotoxicity / and eutrophication. / How it travels / The ship adds little per bag. The / trucks in East Africa matter more, / and the plastic bag is big for fossil / and mineral resources. / What drives the footprint?"
+    },
+    {
+     "page": 54,
+     "text": "Beyond the environment: what else should Sam weigh? / Cost / Price per bag, transport and storage / costs / Time and reliability / Lead time, delays, capacity in a / crisis / Quality and food safety / Standards, testing, nutrition for / children / Local economy / Jobs, farmers, income in the region / Market effects / Could large local purchases raise / food prices? / Supply risk / Harvests, borders, currency, single / supplier / DISCUSS / Sam, what did you decide, and why? How would you weigh the environment against cost and time in a real emergency?"
+    },
+    {
+     "page": 56,
+     "text": "What is “Total cost of ownership”? / • / Total Cost of Ownership (TCO) captures the full lifecycle cost of a product, going / beyond the initial purchase price. / • / TCO helps supply chain and warehouse managers assess both direct and indirect / costs of capital investments like lift trucks. Buyers often overlook operating costs, / focusing mainly on upfront investment. / • / Sustainable products may have higher upfront (CAPEX) but benefit from lower / operating costs (OPEX), subsidy eligibility, and stronger resale value. / • / Example: Electric vehicles often offer a lower TCO than ICE alternatives, making them / a compelling long-term choice."
+    },
+    {
+     "page": 57,
+     "text": "Key cost components considered in TCO / Initial / purchasing / price / Installation / costs / Operating / costs / Maintenance / Repair / costs / Resale/ / disposal / costs / • / Upfront costs for acquiring / the product / • / For EVs higher than ICE / • / Expenses related to setting up / the product / • / Auxiliary equipment (e.g., / batteries, charging stations & / infrastructure) / • / Day-to-day expenses (e.g., fuel, / insurance, other direct costs) / • / Fuel costs for ICE 3-10 times / higher than for EV / • / Ongoing repairs, inspections, / replacement parts / • / EVs occur 25-40% of costs / compared to ICE / • / Unplanned repairs occur more / frequently with age, usage, and / environment impact / • / Repair services / • / Expenses for disposal at end of / life (decommissioning costs, / environmental fees) / • / Resale value of EVs higher than / ICs / TCO"
+    },
+    {
+     "page": 58,
+     "text": "High upfront costs but low Total costs of ownership! / HIGH UPFRONT COSTS / (CAPEX) / Price for EVs (est. 3-times / higher than ICE / Installation of charging / infrastructure / LOW TOTAL COSTS OF / OWNERSHIP (TCO) / Lower fuel (electricity) costs / Fewer parts and lower repair / costs / Available subsidies / Lower CO2 emissions / High resale price / Break even? / How many km must / a EV run before it / reaches cost parity / with ICE? / Total Costs of Ownership (TCO) includes purchasing, installation, operating, maintenance, repair, / and resale/ disposal costs. / Source: ECG - The Association of European Vehicle Logistics (2022) On Costs For Electric Trucks. https://www.ecgassociation.eu/wp-content/uploads/2022/04/ECG-Business-Intelligence- / 22.04-Cost-of-going-electric.pdf"
+    },
+    {
+     "page": 59,
+     "text": "Changes in electricity Prices (2009 – 2019) / • / Prices expressed in LCOE (levelized cost of / energy, the cost of building a plant, fuel, and / operations) over a lifetime) / • / Price of electricity declined by 89% in 10 / year / • / Price of wind energy declined by 70% / • / All of these prices – renewables as well as / fossil fuels – are without subsidies. / Source: Statista (2024) Lithium-ion battery price worldwide from 2013 to 2024. https://www.statista.com/statistics/883118/global-lithium-ion-battery-pack-costs/"
+    },
+    {
+     "page": 60,
+     "text": "Global Price changes in Lithium-ion Batteries (2013 – 2024) / Source: Statista (2024) Lithium-ion battery price worldwide from 2013 to 2024. https://www.statista.com/statistics/883118/global-lithium-ion-battery-pack-costs/"
+    },
+    {
+     "page": 61,
+     "text": "Assessing your clients internal CO2 price / • / A company’s internal (often hidden) price / estimate for 1 ton of CO2 equivalent / • / Exists as (1) shadow price (simply notional), / (2) internal levy (actual price) / • / In 2025, around 1750 corporations globally / are using an internal carbon price, including / about 50% of the largest 500 corporations / globally / • / One of the most sensitive datapoints, only / few companies mention their price estimate / • / Prices set by (1) internal estimates; (3) / voluntary markets; (3) European Trading / System (ETS); (4) scientists… / WBCSD (2025) Integrating climate with financials: Internal Carbon Pricing. Online report [LINK]; The Carbon Price Viewer [LINK]; Reuters (2024) BrandWatch: Putting a price on their climate / impact remains big challenge for companies [LINK] / What is an internal CO2 price? / What are current price ranges? / • / Most internal prices fall in the $10– / 130/tCO₂e range / • / Pioneering companies' internal fees in the / $100–200/tCO₂e range / • / The ETS price increased from 28 to 62 Euro / between 2009 and 2025 / • / Scientists recommend (1) for 2°C in 2030: / ≈$63–127/tCO₂; (2) for 1.5°C in 2030: ≈$226– / 385/tCO₂"
+    },
+    {
+     "page": 62,
+     "text": "Challenges in calculating TCOs / • / Accurate data / • / Energy efficiency (how long can you / operate: one battery charge vs one fuel / tank) / • / Operating shifts and recharging cycles / (battery use, charge, cool) / • / Cost of fuel and electricity / • / Location-specific energy mix / • / Cost of maintaining air quality in / warehouses (HVAC costs) / • / Infrastructure space for refueling/ / recharging stations / Operational aspects / • / Regulatory changes / • / New emission standards / • / Purchasing incentives / • / Mandatory CO2 price / • / Cost predictions over time / • / Energy prices / • / Component prices / • / Resale value / Market and regulatory aspects"
+    },
+    {
+     "page": 65,
+     "text": "TCO+ Address some shortcomings / • / TCO+: An extended version of TCO / • / Additionally, TCO+ may include / • / Externalities: Environmental / and social costs / • / Sustainability impacts: / Alignment with ESG Goals, CE / factors / • / Strategic considerations: / Opportunity costs, geopolitical / risks, supply chain resilience / • / Compliance: Alignment with / regulations, potential benefits/ / risks of upcoming regulations / Cost Factor / Diesel Forklift / Electric Forklift / TCO factors / Purchase Price / Lower / Higher / Fuel/Energy Cost / High (diesel) / Low (electricity) / Maintenance Cost / Moderate to high / Lower (fewer moving parts) / Resale/Disposal / Value / Low / Moderate / Additional TCO+ / CO₂ Scope 1 / Emission / High emissions on-site / Zero tailpipe emissions / Noise Emissions / Louder (worse for indoor comfort) Quiet operation (better for health & / morale) / User friendliness / Low (noisy, uncomfortable) / High (quiet, comfortable) / Regulatory Risk / Vulnerable to diesel bans/taxes / Future-proof under emissions / regulations / Energy Source / Fossil fuel dependent / Can be charged with renewable / energy / Indoor Air Quality / Negative impact / Positive impact / Brand Benefit / None / Positive sustainability signaling / Grants/Subsidies / Usually none / Often available for low-emission / equipment"
+    },
+    {
+     "page": 66,
+     "text": "Social Impact Analysis / Definition of the objectives and scope of the analysis / Identification of relevant stakeholder groups / Analysis of inputs, activities, and output of project/company / Representation of the effects chain / Definition of indicators and data collection / Calculation of the Social Return on Investment (SROI) / Preparation of the report"
+    },
+    {
+     "page": 67,
+     "text": "Measurement of social impact / • Social impact can best be presented in the form of an effects chain / • Effects chain is created for each stakeholder group / Source: Schober und Rauscher (2017); Nixor Ltd."
+    },
+    {
+     "page": 69,
+     "text": "Social Return on Investment / Source: Schober und Rauscher (2017) / • / Idea: Representation of social impact by means of a single key performance indicator / • / Description: SROI measures the benefits to (critical) stakeholders, evaluates them in monetary terms / and compares them to the investments. / • / Origin: Key financial figure Return on Investment (ROI) from / SROI= monetary, discounted net effect / net investments / SROI= 606.405 EUR / 174.775 EUR = 3,47 / • / Can be used retrospectively or prospectively as an evaluation method / • / Always requires definition of an (implicit) alternative or business as usual scenario / • / Example youth welfare service / • / Each euro invested in youth welfare has an impact in monetary terms of 3.47 EUR"
+    },
+    {
+     "page": 70,
+     "text": "Weaknesses of Social Impact Analysis / • / Effects chain strongly dependent on subjective assessment of system boundaries, / assumptions and causal mechanisms / • / Undesirable side effects (even in already completed projects) difficult to assess / • / Deadweight (effects that would have occurred even without the project) difficult to / assess / • / Discrimination against poorly scalable projects (e.g. small target group, niche themes) / due to limited impact / • / Problem of finding meaningful indicators / • / Lack of comparability of SROIs across different projects / • / Bias in favor of projects/companies with easily monetizable impact (see also Criticism / of \"Effective Altruism\")"
+    },
+    {
+     "page": 71,
+     "text": "Assessments of Sustainable Technologies / Instrument / Dimension / What it assesses / Best suited maturity / Scouting / Holistics / Systematically searches for / emerging technologies, trends and / weak signals. / Early / emerging / Life Cycle Assessment / (LCA) / Ecological / Quantifies the environmental impact / of products or processes over their / entire life cycle. / Prototype to mature / (screening LCA earlier) / Total Cost of Ownership / (TCO) / Economics / Captures all lifetime costs of an / asset: acquisition, operation, / maintenance and disposal. / Mature / market-ready / Net Present Value (NPV) / Economics / Discounts future cash flows to judge / whether an investment project is / profitable. / Mature (needs reliable / cash-flow forecasts) / Social Impact Analysis / Social / Assesses the social effects of / products or projects by tracing their / cause-and-effect chains. / Pilot to mature / Stakeholder Analysis / Holistic / Systematically analyzes the opinions / and demands of relevant / stakeholder groups. / All stages"
+    }
+   ],
+   "tutor": false
+  },
+  {
+   "code": "S7",
+   "title": "Session 7: Last mile logistics (Kay Simon)",
+   "pages": [
+    {
+     "page": 2,
+     "text": "WHY IS LAST MILE FULFILMENT SO DIFFICULT? / Increasing e-commerce & home deliveries / High customer demands / Short lead times / Difficulties in planning / Fragmentation of deliveries / Delivery restrictions / Environmental impact / Cost pressure"
+    },
+    {
+     "page": 4,
+     "text": "DEVELOPMENT OF THE WORLD POPULATION / 6.96 / 7.79 / 8.55 / 9.2 / 9.74 / 10.15 / 6.5 / 7.0 / 7.5 / 8.0 / 8.5 / 9.0 / 9.5 / 10.0 / 10.5 / 2010 / 2020 / 2030 / 2040 / 2050 / 2060 / World population in billions"
+    },
+    {
+     "page": 5,
+     "text": "PROPORTION OF THE POPULATION LIVING IN CITIES / 73.1% / 73.1% / 74.3% / 76.4% / 78.6% / 42.9% / 46.6% / 51.6% / 56.2% / 60% / 0% / 10% / 20% / 30% / 40% / 50% / 60% / 70% / 80% / 90% / 1990 / 2000 / 2010 / 2020 / 2030 / Proportion of population / Germany / World / Source: UN DESA - World Urbanization Prospects, the 2014 Revision"
+    },
+    {
+     "page": 6,
+     "text": "REVENUE GENERATED BY E-COMMERCE (B2C) / IN GERMANY / 2.2 / 4.4 / 6.4 / 8.4 / 10.4 12.6 15.6 / 20.2 / 24.4 / 35.6 / 39.9 / 44.2 / 48.9 / 53.3 / 59.2 / 72.8 / 86.7 / 97.4 / 2002 2003 2004 2005 2006 2007 2008 2009 2010 2011 2012 2013 2014 2015 2016 2017 2018 2019 2020 2021 2022 / Sales in billions of euros / Source: Handelsverband Deutschland – Online Monitor 2022"
+    },
+    {
+     "page": 7,
+     "text": "URBAN FREIGHT & CITY LOGISTICS PROBLEMS / • UN: 55% of global population lives in urban areas – / forecast to rise to 68% by 2025 / • 70% of global CO2 emissions come from urban / areas / • 33% of urban CO2 emissions from transport / • 13% of urban transportation from freight movement / (25% in Europe) / Economic inefficiency: / • / Under-utilization of vehicle fleets / • / Traffic congestion / • / High delivery costs / Environmental damage / • / Air pollution / • / Climate change / • / Noise irritation / • / Accidents / • / Visual intrusion / Urban / freight / problems / Coincidence of a high level of logistical activity and a high density of population"
+    },
+    {
+     "page": 9,
+     "text": "WHY DO CUSTOMERS MAKE LAST-MILE DELIVERY / SO DIFFICULT? / • Fast delivery (same or next day) / • Home delivery / • Free delivery / High expectations: / High return rates / Customers claim that sustainability is important, but don’t choose sustainable / options for delivery (→Attitude Behavior Gap)"
+    },
+    {
+     "page": 10,
+     "text": "IMPORTANT CUSTOMER REQUIREMENTS / FOR LAST MILE DELIVERY / 48% / 42% / 42% / 34% / 28% / 26% / 16% / 14% / 13% / 12% / 9% / 8% / 8% / 5% / 11% / 0% / 10% / 20% / 30% / 40% / 50% / 60% / Selection of the delivery time / Live updates about the delivery / Free delivery / Low cost for delivery / Keeping to the scheduled delivery time / Home deliviery / Changing the delivery address after the order / Environmentally friendly delivery / Same day delivery / Exact delivery time / Smart delivery / Wide range of products / Click and collect / Changing the order after fixing the delivery time / Other / Source: eft; Dassault Systèmes - Supply Chain Last Mile Report 2020"
+    },
+    {
+     "page": 11,
+     "text": "SUSTAINABILITY IN THE LAST MILE / Economic Dimension / • Last mile is the most / expensive and / inefficient part of the / supply chain / Environmental Dimension / • Use of non- / environmentally / friendly means of / transportation / • Traffic and / congestion / • Packaging waste / Social Dimension / • Poor working / conditions for truck / drivers, bicycle / couriers etc. / • Quality of life / decreases due to / traffic noise and air / pollution"
+    },
+    {
+     "page": 13,
+     "text": "HOW TO MAKE THE LAST MILE MORE SUSTAINABLE / Infrastructure / 1. Build bypasses / / ring roads / 2. Restrict access / by freight / vehicles by zone / and / or time / Better Planning / 1. Consolidation / of freight / deliveries in / urban areas / 2. New and better / algorithms for / route planning / 3. Deliver off- / peak / during / the night / 4. Micro depots / Encouraging Customer Behavior / 1. Promoting / alternative / delivery / locations / instead of / home delivery / 2. Provide / additional / services and / information to / customers / 3. Facilitating / crowd shipping / as a delivery / option / Other / 1. Switch to / alternative / means of / transportation / 2. Devise / ‘Delivery and / Plans (DSPs)’ / 3. Use of more / environmentall / y friendly / packaging / 4. Promoting / multi / stakeholder / initiatives and / best practice"
+    },
+    {
+     "page": 15,
+     "text": "1. BUILD BYPASSES / RING ROADS / Reduced Traffic Congestion / Enhanced Efficiency / Lower Emissions / Improved Air Quality / Enhanced Safety / Support for Alternative Modes / Infrastructure for Future Technologies"
+    },
+    {
+     "page": 16,
+     "text": "2. ACCESS RESTRICTIONS FOR TRUCKS BY ZONE, / ROUTE AND/OR TIME / Objectives / • To relive congestion (esp. By / delivery vehicles) / • To reduce noise during the night / • To divert trucks from / environmentally-sensitive routes / Problems / • Enforcement can be difficult / • Concentrates traffic on other / periods and routes / • Most urban roads are / „environmentally-sensitive“ / • Reduces efficiency of urban / delivery – can increase traffic / • Conflicting objectives: daytime / congestion v. night-time quiet"
+    },
+    {
+     "page": 18,
+     "text": "1. CONSOLIDATION OF FREIGHT DELIVERIES / IN URBAN AREAS / ➢For internal freight traffic with origin and / or destination in the city / ➢Long history of unsuccessful trails / ➢Difficult to establish commercially-viable operation / With consolidation centers / Without consolidation centers"
+    },
+    {
+     "page": 19,
+     "text": "EXAMPLE BRISTOL FREIGHT CONSOLIDATION SCHEME IN / THE UK / 46 participating retailers / 65% reduction in deliveries to their shops / 20,300 fewer vehicle-kms / 75% of retailers say costs have reduced / and service quality improved / Source: Paddeu, Daniela. “The Bristol-Bath urban freight consolidation centre from the perspective of its users.” Case studies on transport policy 5 (2017): 483-491."
+    },
+    {
+     "page": 20,
+     "text": "INNOVATIVE URBAN CONSOLIDATION SCHEMES IN THE / NETHERLANDS AND BELGIUM / ◼Binnenstadservice / ➢Local iniciative by receivery (local shopkeepers) / ➢Supported by private non-commerical organisation / ➢In 11 cities including Rotterdam and Utrecht / ◼TNT City Logistics Innovation in Belgium / ➢Mobile transshipment depot / ➢Deliveries by cargo bikes / Source: van Rooijen, T., Quak, H. Local impacts of a new urban consolidation centre – the case of Binnenstadservice.nl, Procedia - Social and Behavioral Sciences, 2, 3, 2010. / https://doi.org/10.1016/j.sbspro.2010.04.011."
+    },
+    {
+     "page": 21,
+     "text": "2. NEW AND BETTER ALGORITHMS FOR ROUTE PLANNING / • Optimized delivery routes can minimize travel / distances and time / • Real-time traffic data to choose less congested / routes and quickly adapt to real-time changes, / such as road closures or unexpected traffic / • Incorporate predictive analytics to anticipate / demand and plan routes more efficiently / • Reals-time monitoring and reporting allows / companies to assess and improve their / (sustainability) efforts continuously"
+    },
+    {
+     "page": 22,
+     "text": "3. DELIVER OFF PEAK / DURING THE NIGHT / Reduction in CO2 emissions from freight vehicles in off-hours / delivery (OHD) schemes in New York, Bogota and Sao Paulo: 45- / 67% / • CO2 saving 300 million tonnes of CO2 annually / • 62% of this carbon reduction would occur in developing countries / • 36% of it from mega-cities with populations in excess of 15 million / Extrapolation of the results to all metropolitan areas with a population / of over 2 million, assuming that all freight deliveries would be made / between 7 pm and 6 am: / Holguín-Veras et. al (2016)"
+    },
+    {
+     "page": 23,
+     "text": "DISTRIBUTION OF DELIVERIES OVER THE DAY IN / GERMANY / 9.5 / 24.1 / 35.3 / 21.2 / 7.2 / 0.7 / 06:00 - 08:00 / 08:00 - 10:00 / 10:00 - 12:00 / 12:00 - 15:00 / 15:00 - 19:00 / 19:00 - 22:00 / 22:00 - 06:00 / Share of shipments of one day / Source: Erd (2015) - Untersuchungsgegenstand der City-Logistik – der städtische Güterverkehr"
+    },
+    {
+     "page": 24,
+     "text": "4. MICRO DEPOTS / Small-scale logistics hubs strategically located in urban areas. / Serve as intermediate storage points for goods, optimizing the last mile delivery / process. / • Minimizes traffic congestion by centralizing deliveries in urban centers / • Shorter delivery distances result in reduced carbon emissions / • Enable the use of electric, low-emission, and non-motorized vehicles for short-distance deliveries / Advantages / But: Limited availability of suitable spaces in densely populated areas can pose / a challenge to deploying micro depots. LSP compete for these spaces."
+    },
+    {
+     "page": 26,
+     "text": "1. PROMOTING ALTERNATIVE DELIVERY LOCATIONS / INSTEAD OF HOME DELIVERY / Push / Attended home / delivery / Unattended home / delivery / Workplace / Pull / Click and Collect / Parcel station"
+    },
+    {
+     "page": 27,
+     "text": "2. PROVIDE ADDITIONAL SERVICES AND INFORMATION TO / CUSTOMERS / • Customers are always informed where their delivery is / Shipment tracking / • Customers can ensure presence for delivery on this basis / Subsequent change of delivery time and place / • Better utilization of vehicles / Order bundling / • Customers can offset greenhouse gas emissions by investing in projects / that serve to reduce or avoid emissions elsewhere / Emissions compensation / Avoid additional / delivery attempts"
+    },
+    {
+     "page": 28,
+     "text": "3. CROWDSHIPPING / • Crowdshipping involves leveraging a network of / individuals or non-professional couriers to / transport goods from one location to another. / • Utilizes a decentralized network of individuals, / often using their own vehicles. / • Individuals act as ad-hoc couriers, picking up / and delivering packages during their regular / journeys."
+    },
+    {
+     "page": 29,
+     "text": "BENEFITS AND CHALLENGES OF CROWDSHIPPING / Benefits / • Typically, it's more cost-effective / than traditional courier services. / • Flexible: Offers a wide range of / delivery options and pickup times. / • Utilizing the existing routes of / individuals will reduce extra / delivery trips by LSP. / • Often involves the use of local and / eco-friendly transportation / modes (e.g., bicycles, electric / scooters). / Challenges / • Concerns about safety and / reliability when using non- / professional couriers. / • Addressing trust issues between / senders and carriers. / • Legal and regulatory challenges / associated with using non- / professional couriers. / • Compliance with local / transportation and privacy / regulations"
+    },
+    {
+     "page": 31,
+     "text": "1. SWITCH TO ALTERNATIVE MEANS OF / TRANSPORTATION / Means of transportation have a high relevance in terms of sustainability impacts / High traffic load and use of environmentally harmful vehicles cause greenhouse gas emissions, / noise and congestion in urban areas / Today: Predominant use of diesel trucks / Alternative options are offered by vehicles powered by: electricity, hydrogen, natural gas, liquid / gas, hybrid"
+    },
+    {
+     "page": 32,
+     "text": "NUMBER OF TRUCKS WITH ALTERNATIVE ENGINES IN / GERMANY / 24,380 / 16,455 / 13,649 / 32,210 / 18,328 / 13,584 / 1,035 / 5,000 / 10,000 / 15,000 / 20,000 / 25,000 / 30,000 / 35,000 / Electric / Liquid gas / Natural gas / Hybrid / Number of trucks / 2020 / 2021"
+    },
+    {
+     "page": 33,
+     "text": "USE OF DRONES, PARCEL ROBOTS AND CARGO BIKES / Advantages / • Mostly emission-free / • Reduce congestion / • Passage through areas closed to motor vehicles / • No driver or drivers license necessary / Disadvantages / • Short distance range / • Small capacity / • Weather dependency"
+    },
+    {
+     "page": 34,
+     "text": "CARGO CYCLE LOGISTICS / E.g. office depot use of cargo cycles in London / Electricity assisted tricycles / Carrying capacity of 180kg and 1.5 cubic meters / Deliveries mainly to offices / Cargo cycles can replace 10% of vans + reduce urban logistics CO2 / emissions by up to 73% / Source: Melo, S., Baptista, P. Evaluating the impacts of using cargo cycles on urban logistics: integrating traffic, environmental and operational / boundaries. Eur. Transp. Res. Rev. 9, 30 (2017). https://doi.org/10.1007/s12544-017-0246-8"
+    },
+    {
+     "page": 35,
+     "text": "2. DEVISE ‘DELIVERY AND SERVICING PLANS (DSPS)’ / Source: Leonardi, J., Browne, M., Allen, J., Zunder, T., Aditjandra., P. T. Increase urban freight efficiency with delivery and servicing plan, Research in / Transportation Business & Management, 12, 2014, https://doi.org/10.1016/j.rtbm.2014.10.001. / Supplier 1 / Supplier 4 / Supplier 3 / Supplier 2 / Lead / Supplier / Office / Stadium / Hospital / University / Channeling supplies through a lead supplier / • Rationalising inbound flows of freight to / offices and other public buildings / • Channeling orders through a lead supplier / • Using public procurement process to / consolidate inbound flows / • Benefits of DSPS in London: / ➢Ferrari: Consolidation of every 3 loads into 1 / ➢Anthropologie Regent Street: Consolidation / of 80-100 small supplier consignments / week / into 4 loads / ➢Emirates Stadium: Deliveries reduced by / 20%, consolidated food&milk deliveries / ➢Fire Brigade: Consolidation Centre -£90,000 / supply chain savings / ➢University: Stationary deliveries reduced by / 80%"
+    },
+    {
+     "page": 36,
+     "text": "3. USE OF MORE ENVIRONMENTALLY FRIENDLY / PACKAGING / • Use packaging that is appropriately sized for the product / to minimize excess material. / Right-sized Packaging / • Employ biodegradable packaging materials to minimize / environmental impact. / Biodegradable Materials / • Design packaging that can be reused for returns or / repurposed by customers. / Reusable Packaging"
+    },
+    {
+     "page": 37,
+     "text": "ESTIMATED ANNUAL E-COMMERCE PLASTIC PACKAGING / USE IN 2019 WITH PROJECTIONS TO 2025 / (IN MILLION OF POUNDS) / 2,077 / 2,339 / 2,657 / 3,027 / 3,452 / 3,950 / 4,533 / 1,000 / 1,500 / 2,000 / 2,500 / 3,000 / 3,500 / 4,000 / 4,500 / 5,000 / 2019 / 2020* / 2021* / 2022* / 2023* / 2024* / 2025* / Plastic packaging use in millions of pounds / Source: Oceana (2019). Amazon`s plastic problem revealed. https://oceana.org/wp-content/uploads/sites/18/amazons_plastic_problem_report_12.17.2020_doi.pdf"
+    }
+   ],
+   "tutor": false
+  },
+  {
+   "code": "S9",
+   "title": "Session 9: Strategic partnerships (regenerative business, Blue Hill, the commons, partnerships in last mile and climate logistics)",
+   "pages": [
+    {
+     "page": 5,
+     "text": "BEYOND SUSTAINABILITY – REID’S REGENERATIVE MODEL / Reed, Bill. \"Shifting from sustainability to regeneration.\" Building Research & Information 35.6 (2007): 674-680."
+    },
+    {
+     "page": 6,
+     "text": "REGENERATIVE BUSINESS INNOVATION / Sustainability / & net-zero / Doing “better” / Doing “good” / Net-positive"
+    },
+    {
+     "page": 7,
+     "text": "REGENERATIVE “FOOD SYSTEM” / Regenerative agriculture and food system is a / holistic farming approach that seeks to restore soil / health, increase biodiversity, improve water cycles, / and enhance ecosystem resilience, ultimately / leading to more sustainable and productive / agricultural systems. / It goes beyond sustainability by actively improving / ecosystem health, promoting biodiversity, and / creating resilient food systems that benefit both / the environment and communities."
+    },
+    {
+     "page": 8,
+     "text": "AGRICULTURE AND FOSSIL FUELS / Charts 2002-2021: the world crude oil price and fertilizer prices (DAP, TSP, urea) rise and fall together, with spikes around 2008, 2011-12 and 2021 / Food production as an energy sink (calories of energy input per calorie of food produced): hunting and gathering about 0.1, small-scale corn about 0.2, large-scale corn about 0.5, coastal fishing and small-scale eggs about 1, large-scale eggs and grass-fed beef about 2 to 5, typical U.S. diet 1950 about 5, feedlot beef and the typical U.S. diet 2010 about 10, far-offshore fishing about 20"
+    },
+    {
+     "page": 9,
+     "text": "BEYOND SUSTAINABILITY - THE REGENERATIVE ECONOMY / Loss of biodiversity (number of threatened species affected, by threat): agricultural land-use change affects by far the most species (about 13,000), agricultural pollution and hunting/fishing about 3,000 each, water extraction, other agriculture and aquaculture far fewer / Deterioration of soil quality: 33% of the world’s soils are already degraded and over 90% could be degraded by 2050. Globally, 75 billion tonnes of arable land are lost every year and the loss of agricultural production is estimated at 400 billion dollars."
+    },
+    {
+     "page": 10,
+     "text": "NUTRITION SOIL AND GUT / Your gut microbiome is / connected to almost every / aspect of your health, from / your immune system to your / mood. / Dr. Amy Carmichael"
+    },
+    {
+     "page": 13,
+     "text": "SUSTAINABILITY: THE LAMB PROBLEM / • They added grass-fed lamb to the menu; it / was sold out within 45 minutes. / • Took months of work to develop the dish, / manage supplier relations, trips to and back / grom the slaughterhouse / • Key lessen for Dan Barber: Small changes to / the menu won’t help change the system. So, / rethink the menu entirely. / • Be open about failures, mistakes and show / how you learn from them: He advocated for / the farm-to-table idea couldn’t make it work / even with a restaurant located at a farm / (“emperor-without-clothes“). / • Pay attention: What does a concept/ an idea / promise (e.g., the farm-to-table idea) vs. what / actually happens in practice."
+    },
+    {
+     "page": 14,
+     "text": "ORIENTATION. “WHERE WOULD YOU LIKE TO GO” / Front house / Kitchen / Butchery / How are the teams / working together? / How do they / describe their / innovation process?"
+    },
+    {
+     "page": 17,
+     "text": "REFLECTIONS / • What is Blue Hill doing to address the problem of / sustainability? / • How would you describe their partnerships with / suppliers and customers? / • What is specific/ particular about how they / collaborate with suppliers? / • What can other industries learn from the Blue Hill / model? / • Is it possible to scale the Blue Hill model? What can / be scaled and how?"
+    },
+    {
+     "page": 18,
+     "text": "A FEW KEY LEARNINGS / • / Systemic changes to existing industrial structures are possible / • / They require more intense/ strategic partnerships with suppliers along the entire supply chain / • / Increases transport activities and new/ other types of interaction (e.g., data transfer) / • / Requires collaborative approaches for many different types of activities / • / Innovation becomes “architectural;” not changing individual components but fundamentally re- / thinking a system (e.g., the menu, supply demand) / • / Requires a lot of skills (training) and leadership (empowerment/ agency) from employees / • / System-thinking and strategic skills taking a holistic view on logistics are currently in short / supply in the market"
+    },
+    {
+     "page": 20,
+     "text": "Organizations – Governance – The Commons / Tragedy: multiple individuals—acting / independently and rationally consulting their / own self-interest—will ultimately deplete a / shared limited resource, even when it is clear / that it is not in anyone’s long-term interest for / this to happen / Elinor Ostrom: “Environmental destruction is not / inevitably the result of human nature.” / Field studies on how people in small, local / communities manage shared natural resources / Communities, over time establish rules on how / to “govern” common resources (8 design / principles) / Problem with global challenges? Local vs. global / impact of climate change (attribution theory) / Nobel Price in Economics (2009) / Her analysis of economic governance / demonstrates how common property could / be successfully managed by groups using it. / Explaining the deep mechanisms that sustain / cooperation in human societies."
+    },
+    {
+     "page": 21,
+     "text": "A shift towards decentralization of purpose & decisions / • / Associations: a group of persons banded / together for a specific purpose (clubs) / • / Self-organized model: Governance model with / 8 Design principles, see Ostrom / • / Cooperatives: business or organization that's / owned and controlled by its members to meet / their shared needs. / • / Foundations: non-profit or charitable trust / providing funding to support other projects / • / Family firms: Companies owned by families, / family offices / • / Nature-based enterprises, environmental / startups / • / Impact investing (‘for’ not ‘with’ impact) / • / B-corporations – Purpose-driven firms: Prioritize / social or environmental impact alongside / financial goals / • / Flat hierarchies: Empower employees to make / decisions autonomously, encourage / collaboration across teams, and foster a culture / of innovation / • / Platform organizations: Facilitate transactions / and interactions, enabling decentralized value / creation. / Traditional form / Emerging forms"
+    },
+    {
+     "page": 22,
+     "text": "Collaborative tenets of modern corporations / How do we identify common / goals, develop plans, and / allocate resources? / Democratic determination of / topo-level goals / Encouraging upward / communication / Forums for horizontal and / vertical dialogue / Train workforce to study work / processes and find ways to / improve efficiency / Empower employees / cooperate to define, refine, / implement practices / Establish process / responsibilities and procedural / justice / No R&D in isolation but / encourage dialogue with / employees across the / organization (open) / “Innovation Jam” Parallel / online dialogue among large / workforces (e.g., IBM) / Stakeholder-driven innovation / (e.g., Dow Chemicals) / Collaborative strategizing / Collaborative innovating / Collaborative learning"
+    },
+    {
+     "page": 23,
+     "text": "Why my way or high way doesn’t work / Goal: cascading sustainable practices / Consumer / Manufacturer / Supplier / Supplier‘s / supplier / environmental and social / standards / Cascading of sustainable practices fails because… / • / Manufacturers‘ orders exceed suppliers‘ capacity / / unrealistic deadlines / • / Struggling first-tier suppliers do not look into / low-tier suppliers‘ sustainability / • / No contractual relationship between / manufacturer and low-tier suppliers / • / Low-tier suppliers least known (i.e. no public / pressure) and least equipped / • / Low-tier suppliers are usually part of many / different supply chains / Most companies try enforcing sustainability / standards to make their supply chains more / sustainable. But “cascading” almost always fails. / Foam / manufacturer / Seat maker / Car / manufacturer / Consumer / Health care / company / Electronics / company / … / … / … / …"
+    },
+    {
+     "page": 24,
+     "text": "FOUR APPROACHES TO PUSH SUSTAINABILITY UPSTREAM THE / SUPPLY CHAIN / Indirect / Global / Direct / Set and monitor social and / environmental targets for first- / tier suppliers regarding / second-tier suppliers. / Collaborate with / international organizations / and NGOs that share your / goals. / Delegate elements of lower- / tier-supplier sustainability / management to first-tier / suppliers. / Collaborate with competitors / and major suppliers to develop / and disseminate industrywide / sustainability standards. / Villena & Gioia (2020) / Collective"
+    },
+    {
+     "page": 32,
+     "text": "PROMOTING MULTI STAKEHOLDER INITIATIVES AND BEST PRACTICE / City Logistics Initiative in / Singapore / • / Partnerships between municipals, authorities, / freight industry, residents / • / Promote improvements in freight transport / efficiency / • / Reduce the impact of freight on local / environments / • / Manufacturers‘ orders exceed suppliers‘ / capacity / unrealistic deadlines / E-Mobility Hub Hermes (Hamburg) / emissions-free deliveries / Logistics Innovation in Trade / (Kenya) – SME Green Growth"
+    },
+    {
+     "page": 33,
+     "text": "STRATEGIC PARTNERSHIPS IN LAST MILE LOGISTICS / Urban freight consolidation / Carriers pool their city-bound flows through a shared terminal instead of each driving in separately. Many trials have / failed because commercially viable operations are hard to set up. / Micro Depots / Small urban logistics hubs store goods near the city center for the last mile. Bundling deliveries there cuts / congestion and shortens trips, so emissions fall and electric vehicles or cargo bikes can make the final drops. / Crowd shipping / Ordinary people deliver parcels along trips they're already making, often by bike or e-scooter. This is cheaper and / more flexible than traditional couriers, and it saves logistics providers extra delivery trips. / Delivery and Servicing Plans / Several suppliers deliver through one lead supplier, often arranged via public procurement. In London this / combined Ferrari’s loads 3 into 1 and cut a university’s stationery deliveries by 80%. / Multi-stakeholder initiatives/ Buyers alliances / Promoting multi-stakeholder initiatives between public and private organizations to lower footprint, costs, resource / use, increase service offerings, pool investments, share risks."
+    },
+    {
+     "page": 34,
+     "text": "STRATEGIC PARTNERSHIPS IN CLIMATE LOGISTICS / Collaborative freight networks / Sharing capacity across / companies, could raise vehicle fill / rates from 65% to 85%. So far, / supply chain collaboration has / barely reduced empty running. / Cross-sector coordination for / low-carbon energy / Transport and energy / infrastructure, vehicle production / and fleet renewal must be / aligned. No single actor controls / all of them. / Buyers' alliances / The Electrification Delivery / Package unites 150 countries / plus the EU, 37 cities and 260 / businesses. It commits at least / $156bn a year to grids, / renewables and storage. / Shared CO₂ infrastructure / The EU needs a 15,000–19,000 km network linking / 100–120 capture clusters with about 100 storage / sites. Emitters, carriers and storage operators must / build it together. / Fuel supply partnerships / Airbus stresses that hydrogen planes need hydrogen / in the right place, at the right time, quantity and price. / Manufacturers depend on fuel and logistics partners."
+    }
+   ],
+   "tutor": false
+  },
+  {
    "code": "MAN",
    "title": "Guest lecture: MAN Truck & Bus, decarbonisation of logistics",
    "pages": [

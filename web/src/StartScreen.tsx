@@ -319,6 +319,7 @@ export function StartScreen({
                   {all.map((m) => {
                     const label = m.label ?? `Session ${m.session}`
                     if (practiceMode === 'video') {
+                      if (m.tutor === false) return null // the tutor doesn't know this module yet (written practice only)
                       const st = talkStats(talk, m.session)
                       return (
                         <button

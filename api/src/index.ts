@@ -4,6 +4,7 @@ import bank from '../data/questions_s1_s2_2026.json';
 import videos from '../data/questions_videos_2026.json';
 import readings from '../data/questions_readings_2026.json';
 import s3guests from '../data/questions_s3_guests_2026.json'; // Session 3, guest lectures, GSLS interview
+import s5to9 from '../data/questions_s5_s9_2026.json'; // Sessions 5, 7, 9 (written practice only for now, see WRITTEN_ONLY)
 import videoTimes from '../data/video_times_2026.json'; // where in Alan's lecture each answer comes up (seconds)
 import { SOURCE_RE, chatWithClaude, cleanTurns, warmChatCache } from './chat';
 import { allow, everyoneLimited } from './usage';
@@ -73,7 +74,14 @@ const ALL = [
   ...(videos as { questions: Question[] }).questions,
   ...(readings as { questions: Question[] }).questions,
   ...(s3guests as { questions: Question[] }).questions,
+  ...(s5to9 as { questions: Question[] }).questions,
 ];
+// Modules students can practise in writing, but the AI tutor doesn't know yet: their slides aren't in
+// its cached prompt (the whole course would be about 112k tokens, over the 100k line where every
+// message costs 5x). The tutor, the exam grader and the cache warm-up get the other questions only,
+// so their prompt stays exactly as before. Goes away with the split prompts (CLAUDE.md item 64).
+const WRITTEN_ONLY = new Set([5, 7, 9]);
+const forTutor = (qs: Question[]) => qs.filter((q) => !WRITTEN_ONLY.has(q.session));
 // A practice oral exam a student sent in (no name).
 // A full practice oral exam, kept for Prof. Meuer's class overview: no name and nothing the student
 // said, only the practice grade and how each question went (module, topic, result, thinking time).
@@ -165,6 +173,7 @@ const publicView = (q: Question) => ({
   id: q.id,
   session: q.session,
   sessionLabel: labelOf(q),
+  ...(WRITTEN_ONLY.has(q.session) ? { tutor: false } : {}), // no "Talk it through" yet
   topic: q.topic,
   type: q.type,
   difficulty: q.difficulty,
@@ -518,12 +527,13 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
 
     // GET /api/sessions -> [{ session: 1, label, count: 26, byDifficulty: { easy: 9, medium: 12, hard: 5 } }, ...]
     if (path === '/api/sessions') {
-      type Group = { session: number; label: string; count: number; byDifficulty: Record<string, number> };
+      type Group = { session: number; label: string; tutor?: false; count: number; byDifficulty: Record<string, number> };
       const groups = new Map<number, Group>();
       for (const q of qs) {
         const g = groups.get(q.session) ?? {
           session: q.session,
           label: labelOf(q),
+          ...(WRITTEN_ONLY.has(q.session) ? { tutor: false } : {}), // written practice only, no video chip yet
           count: 0,
           byDifficulty: { easy: 0, medium: 0, hard: 0 },
         };
@@ -693,7 +703,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
         const line = (obj: unknown) => writer.write(encoder.encode(JSON.stringify(obj) + '\n'));
         const work = (async () => {
           try {
-            const result = await chatWithClaude(turns, qs, env, wrapUp, (text) => void line({ type: 'first', text }), { greeting, exam, recentSources, focus, level });
+            const result = await chatWithClaude(turns, forTutor(qs), env, wrapUp, (text) => void line({ type: 'first', text }), { greeting, exam, recentSources, focus, level });
             await line({ type: 'done', ...result });
           } catch (err) {
             console.log('Chat failed:', String(err));
@@ -708,7 +718,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
         });
       }
       try {
-        return json(await chatWithClaude(turns, qs, env, wrapUp, undefined, { greeting, exam, recentSources, focus, level }));
+        return json(await chatWithClaude(turns, forTutor(qs), env, wrapUp, undefined, { greeting, exam, recentSources, focus, level }));
       } catch (err) {
         console.log('Chat failed:', String(err));
         // A short reason helps when someone sends a screenshot of the error.
@@ -827,7 +837,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'not set up' }, 503);
       if (!(await allow(env, req, 'practice', 5))) return limited(req, 'practice');
       try {
-        return json(await gradeExam(turns, qs, env));
+        return json(await gradeExam(turns, forTutor(qs), env));
       } catch (err) {
         console.log('Exam grading failed:', String(err));
         return json({ error: 'grading failed' }, 502);
@@ -1009,7 +1019,7 @@ ${misses ? `<ul>${misses}</ul>` : '<p class="muted">None yet.</p>'}
     if (!env.ANTHROPIC_API_KEY || env.WARM_CACHE === 'off' || env.MAINTENANCE?.trim().toLowerCase() === 'on') return;
     const qs = active(env);
     ctx.waitUntil(
-      Promise.all([warmChatCache(qs, env).catch((e) => `error ${e}`), warmGradeCache(qs, env).catch((e) => `error ${e}`)]).then(([chat, grade]) =>
+      Promise.all([warmChatCache(forTutor(qs), env).catch((e) => `error ${e}`), warmGradeCache(forTutor(qs), env).catch((e) => `error ${e}`)]).then(([chat, grade]) =>
         console.log(`Cache warm-up: chat ${chat} · grade ${grade}`),
       ),
     );

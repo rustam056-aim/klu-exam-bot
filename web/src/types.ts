@@ -4,6 +4,7 @@ export type PublicQuestion = {
   id: string
   session: number
   sessionLabel?: string
+  tutor?: false // a module the AI tutor doesn't know yet (written practice only): no "Talk it through"
   topic: string
   type: 'MC' | 'Open'
   difficulty: Difficulty
@@ -62,6 +63,7 @@ export type Settings = {
 export type SessionInfo = {
   session: number
   label?: string
+  tutor?: false // written practice only for now: no video chip (its slides aren't in the tutor's prompt yet)
   count: number
   byDifficulty?: Record<string, number>
 }

@@ -322,7 +322,7 @@ export function QuestionView({ question, number, total, readAloud, voice, onDone
               setCovered(nextSet)
             }}
           />
-          {onTalk && verdict() !== 'correct' && (
+          {onTalk && question.tutor !== false && verdict() !== 'correct' && (
             <div className="actions talk-row">
               <button
                 className="btn secondary"

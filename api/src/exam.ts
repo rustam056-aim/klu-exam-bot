@@ -102,7 +102,7 @@ Judge every answer only against the course material below, fairly, the way a rea
 
 // The cached part of the grading request (the rubric, the tool and the whole course), shared with
 // the warm-up so both hit the same cache.
-function gradePrefix(questions: ChatQuestion[]) {
+export function gradePrefix(questions: ChatQuestion[]) {
   return {
     system: [
       { type: 'text', text: RUBRIC },
